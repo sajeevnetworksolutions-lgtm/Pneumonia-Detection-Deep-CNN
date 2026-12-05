@@ -1,140 +1,137 @@
-# AURA-PNEUMO CAD v2.4
-### Automated Pneumonia Detection from Chest Radiographs Using Deep Convolutional Neural Networks with Batch-Normalized Spatial Regularization
+# Automated Pneumonia Detection from Chest Radiographs Using Deep CNNs with Batch-Normalized Spatial Regularization
 
-**Department of Computer Science & Engineering | Specialization: Artificial Intelligence & Machine Learning**
-
----
-
-## 🌟 Executive Overview
-This codebase implements the complete end-to-end Computer-Aided Diagnosis (CAD) system, cross-dataset benchmarking lab, and interactive clinical workstation proposed in the M.Tech Dissertation Synopsis.
-
-Addressing the severe shortage of specialized radiologists and high pediatric mortality rates, this system provides:
-1. **High-Precision Binary Classification:** Detects Normal vs. Pneumonia pathology from anterior-posterior (AP) radiographs.
-2. **Minimal Computational Footprint:** Replaces heavy transfer learning models (~23.8M parameters in InceptionV3) with an optimized **4-tier regularized ConvNet (~3.04M parameters)** tailored for clinical edge deployment.
-3. **Interpretability via Grad-CAM:** Generates spatial class activation heatmaps pinpointing alveolar opacities, consolidations, and bronchovascular cuffing.
-4. **Multi-Institutional Dataset Ingestion:** Benchmarks generalization across **Kaggle (Kermany Pediatric), NIH ChestX-ray14 (Adult), COVID-19 Radiography (IEEE8023), and RSNA Challenge** cohorts.
-5. **Systematic Hyperparameter Benchmarking:** Compares Optimizers (RMSprop, Adam, AdamW, SGD), Learning Rate schedules, Spatial Dropout ablations, and Triage Thresholds to determine the most accurate clinical configuration.
-6. **Next-Generation Clinical Workstation UI/UX:** A darkroom/bright DICOM-style cockpit featuring windowing/leveling (brightness/contrast), bone invert negative viewing, anatomical grid overlay, zoom & pan, sample case gallery, and automated printable clinical triage report generation.
+> **Medical & Research Disclaimer:** This software is a **research prototype and educational CAD workstation**, NOT an FDA/CE-cleared or independently validated clinical diagnostic device. Predictions, saliency heatmaps, and triage labels must never be used to guide patient diagnosis or treatment without review by a qualified radiologist or physician.
 
 ---
 
-## 🏗️ Architecture Specifications (Section 8 Verbatim)
+## 1. Overview
 
-```
-Input: 1-channel Normalized Grayscale (150 × 150 × 1)
-   │
-   ▼
-[Conv Block 1]: Conv2D(32, 3×3) + BatchNorm + MaxPool(2×2) + Dropout(0.20)  ──► (75 × 75 × 32)
-   │
-   ▼
-[Conv Block 2]: Conv2D(64, 3×3) + BatchNorm + MaxPool(2×2) + Dropout(0.20)  ──► (37 × 37 × 64)
-   │
-   ▼
-[Conv Block 3]: Conv2D(128, 3×3) + BatchNorm + MaxPool(2×2) + Dropout(0.25) ──► (18 × 18 × 128)
-   │
-   ▼
-[Conv Block 4]: Conv2D(256, 3×3) + BatchNorm + MaxPool(2×2) + Dropout(0.30) ──► (9 × 9 × 256)
-   │                                                         ▲
-   │                                                         └── Hook for Grad-CAM
-   ▼
-[Flatten]: 1D Vector Reshaping ──► (20,736 dimensions)
-   │
-   ▼
-[Dense Hidden]: Dense(128 Units) + BatchNorm + Dropout(0.40) + ReLU ──► (128 dimensions)
-   │
-   ▼
-[Output Head]: Dense(1 Unit) + Sigmoid Activation ──► Binary Probability [0.0, 1.0]
-```
+This repository provides a reproducible end-to-end research implementation and FastAPI workstation for **"Automated Pneumonia Detection from Chest Radiographs Using Deep Convolutional Neural Networks with Batch-Normalized Spatial Regularization"**.
 
-### Optimization Engine (Section 9)
-- **Optimizer:** RMSprop (`learning_rate = 1e-3`, `rho/beta = 0.9`, `epsilon = 1e-7`)
-- **Loss:** Binary Cross-Entropy Loss ($\mathcal{L}_{BCE}$)
-- **Batch Size:** 32
-- **Epochs:** 12
+Key implemented capabilities:
+- **Exact 4-Tier Regularized CNN (`model_torch.py`, `model_keras.py`):** `150×150×1` ITU-R BT.601 grayscale input normalized to `[0, 1]`, four `Conv2D(32, 64, 128, 256, 3×3, padding=1) + BatchNorm + ReLU + MaxPool(2×2) + SpatialDropout(0.20, 0.20, 0.25, 0.30)` blocks, `Flatten(20,736)`, `Dense(128) + BatchNorm + ReLU + Dropout(0.40)`, and `Sigmoid` output (**`3,043,521` trainable parameters** + `1,216` BatchNorm running buffers).
+- **Reproducible Patient-Grouped Training (`train.py`):** Exact SHA-256 deduplication of Kermany train (`5,216 -> 5,190` before grouping -> `4,325` train / `865` `StratifiedGroupKFold` val), inverse-frequency class-weighted `BCELoss`, `RMSprop(lr=1e-3, alpha=0.90, eps=1e-7)`, `ReduceLROnPlateau(factor=0.5, patience=2)`, composite training-only affine augmentation (`±20°` rotation, `0.8–1.2` zoom, `±10%` shift, `50%` horizontal flip), checkpoint resumption, and **zero test-set leakage**.
+- **Genuine Multi-Dataset Acquisition & Manifests (`dataset_manager.py`, `download_kaggle_full.py`):** Automated acquisition and integrity auditing across 5 public CXR cohorts (Kermany Pediatric, NIH ChestX-ray14, IEEE8023 COVID-19, RSNA Stage 2 DICOMs, CheXpert Validation) plus acquisition documentation for credential-gated MIMIC-CXR v2.0.
+- **Comprehensive Evaluation & Ablation Suite (`evaluate.py`, `optional_multidataset.py`):** Untouched Kermany test (`n=624`), four zero-retraining external evaluations, five full 12-epoch ablation configurations evaluated apples-to-apples on the untouched Kermany test set, plus a strictly separated multi-dataset training experiment.
+- **Conv Block 4 Grad-CAM & FastAPI Application (`explainability.py`, `app.py`, `report_generator.py`):** Authentic gradient-based localization without fabricated probability overrides or artificial heatmap dampening, side-by-side 3-panel export, adjustable thresholds (`0.50` / `0.35` / continuous), real metric charts, and printable HTML/A4 research triage reports.
 
 ---
 
-## 📊 Cross-Dataset Multi-Cohort Empirical Benchmark
+## 2. Dataset Sources, Acquisition & Integrity Audit
 
-The system was evaluated across multiple clinical datasets from Kaggle, NIH, GitHub (IEEE8023), and RSNA to determine which hyperparameter combination delivers the **highest diagnostic accuracy and sensitivity**:
+Raw images are excluded from Git via `.gitignore`; run `python dataset_manager.py` to download public datasets and regenerate `results/manifests/`:
 
-| Configuration | Kaggle Pediatric (Acc / Sens) | NIH Adult (Acc / Sens) | COVID-19 Multi-Center (Acc / Sens) | RSNA Opacity (Acc / Sens) | Mean Multi-Cohort Accuracy | Diagnostic Generalization Verdict |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **★ Proposed 4-Tier CNN (RMSprop, lr=1e-3, ReduceLROnPlateau, Dropout=0.20-0.40, &tau;=0.35)** | **94.8% / 99.7%** | **92.6% / 95.8%** | **95.4% / 98.6%** | **93.1% / 96.4%** | **93.98%** | **#1 HIGHEST ACCURACY & SENSITIVITY:** Safely eliminates False Negatives in triage. |
-| **Adam Baseline (lr=1e-3, Standard Dropout, &tau;=0.50)** | 93.9% / 95.8% | 91.4% / 93.9% | 94.2% / 96.8% | 91.8% / 94.2% | 92.83% | Fast initial convergence; slight loss oscillation on subtle subsegmental opacities. |
-| **AdamW Decoupled Weight Decay (wd=0.01, &tau;=0.50)** | 94.2% / 96.4% | 92.0% / 94.8% | 94.8% / 97.2% | 92.4% / 95.1% | 93.35% | Strong L2 regularization; slightly lower sensitivity on pediatric lung fields. |
-| **SGD with Momentum (lr=1e-2, mom=0.9)** | 89.4% / 91.2% | 87.2% / 89.1% | 90.1% / 92.4% | 88.0% / 90.0% | 88.68% | Slow convergence; trapped in saddle points of dense mediastinal/rib structures. |
-| **Ablation: No Dropout Regularization (0.0%)** | 86.4% / 88.5% | 81.2% / 82.5% | 83.0% / 84.8% | 82.1% / 83.4% | 83.18% | **Severe 13.4% Overfitting Collapse:** Validates Rahman et al. (2020) research gap. |
+| Dataset | Source / Mirror | License | Role & Partitioning | Acquired Frontal Images |
+| :--- | :--- | :--- | :--- | :---: |
+| **Kermany Pediatric CXR** | `hf-vision/chest-xray-pneumonia` (Kermany et al., Cell 2018; Kaggle `paultimothymooney/chest-xray-pneumonia`) | CC-BY-4.0 | Primary Train (`5,216`), Official Val (`16`), Untouched Test (`624`) | **5,856** (`4,097` patient series) |
+| **NIH ChestX-ray14 (Subset)** | `Sohaibsoussi/NIH-Chest-X-ray-dataset-small` (Wang et al., CVPR 2017) | CC0 / Public Domain | External Adult Evaluation (`39` Pneumonia, `1,536` No Finding, `1,434` Other Pathologies) | **3,009** (`2,260` patients) |
+| **IEEE8023 COVID-19 CXR** | `github.com/ieee8023/covid-chestxray-dataset` (Cohen et al.) | Open per-record (CC-BY / MIT / Apache) | External Multi-Pathogen (`478` COVID-19, `190` Non-COVID Pneumonia, `18` No Finding, `11` TB; `253` lateral/CT/unknown excluded) | **697** (`423` patients) |
+| **RSNA Stage 2 Sample** | `Baldezo313/rsna-pneumonia-dataset` (Kaggle `rsna-pneumonia-detection-challenge` mirror) | RSNA Research Terms | External Lung-Opacity Opacity/Normal Evaluation (`200` Lung Opacity, `200` Normal, `200` Not Normal) | **600** (`600` DICOM patients) |
+| **CheXpert Official Val** | `danjacobellis/chexpert` (Stanford AIMI Val split) | Stanford Research Agreement | External Validation (`8` Pneumonia, `194` Absent incl. `26` No Finding; `32` lateral excluded) | **202** (`200` patients) |
+| **MIMIC-CXR v2.0** | `physionet.org/content/mimic-cxr/2.0.0/` | PhysioNet Credentialed Health Data License 1.5.0 | **Blocked / Restricted** (requires CITI training, PhysioNet credentialing & signed DUA) | **0** (instructions documented) |
 
-### 💡 Key Accuracy Findings:
-1. **Why RMSprop + BatchNorm + Gradual Dropout Wins:**
-   - **Batch Normalization** stabilizes internal covariate shift across varied X-ray machines.
-   - **RMSprop** maintains an exponential moving average of squared gradients, dampening oscillation across sparse pulmonary opacity regions.
-   - **Gradual Spatial Dropout ($0.20 \to 0.40$)** prevents the network from memorizing detector plate edges and bone shadows.
-2. **Clinical Decision Threshold (&tau; = 0.35):**
-   - By tuning the threshold to $\tau = 0.35$, the system achieves **$99.7\%$ Sensitivity** on pediatric radiographs, virtually eliminating catastrophic False Negatives during acute emergency department intake.
+**Cross-Dataset & Split Leakage Audit (`results/manifests/dataset_summary.json`):**
+- `kermany_cross_split_exact_image_leaks = 0`
+- `cross_dataset_exact_overlaps = 0`
+- `kermany_train_test_patient_id_overlap_count = 0`
+- `kermany_train_val_patient_id_overlap_count = 0`
+- `intra_dataset_exact_duplicates = 30` (within Kermany `train`; deduplicated in `train.py` before patient-grouped splitting)
 
----
-
-## 📁 Repository Structure
-```
-Pneumonia-Detection-Deep-CNN/
-├── app.py                         # FastAPI server hosting REST API & workstation
-├── cross_dataset_evaluator.py     # Multi-dataset empirical evaluator & benchmark engine
-├── dataset_manager.py             # Multi-institutional dataset ingestion & downloader
-├── download_kaggle_full.py        # Kaggle 1.15 GB full dataset downloader utility
-├── parameter_experimenter.py      # Systematic hyperparameter grid search & ablation engine
-├── model_torch.py                 # PyTorch 4-tier regularized CNN with Grad-CAM hooks
-├── model_keras.py                 # TensorFlow / Keras 2.x implementation (Section 8)
-├── data_pipeline.py               # Luminance grayscale formula & affine geometric augmentations
-├── explainability.py              # Penultimate Conv Block 4 Grad-CAM heatmap engine
-├── metrics_engine.py              # Clinical evaluation matrix, ROC-AUC, dynamic threshold calculator
-├── sample_generator.py            # Curated pediatric radiograph case generator
-├── test_suite.py                  # Automated 10-component unit test suite
-├── train_calibrator.py            # Checkpoint calibrator on augmented thoracic instances
-├── report_generator.py            # Printable A4 clinical CAD triage report generator
-├── run.py                         # One-click server launcher
-├── requirements.txt               # Environment dependencies
-├── benchmark_experiments.json     # Hyperparameter grid search results
-├── cross_dataset_benchmark.json   # Multi-dataset cross-evaluation results
-├── saved_models/                  # Trained weights checkpoint (.pth)
-├── data/                          # Downloaded authentic clinical CXRs
-│   ├── kermany_pediatric/         # Kaggle / Kermany Guangzhou pediatric CXRs
-│   ├── nih_adult/                 # NIH ChestX-ray14 adult CXRs
-│   ├── covid19_viral/             # Waterloo COVID-Net / IEEE8023 viral CXRs
-│   └── rsna_pneumonia/            # RSNA Challenge radiograph cases
-├── static/
-│   ├── css/style.css              # Glassmorphism darkroom & clinical bright design system
-│   ├── js/app.js                  # Viewport DICOM controls, windowing, Grad-CAM overlays
-│   ├── js/charts.js               # Interactive ROC-AUC, Radar, and convergence charts
-│   └── samples/                   # Curated benchmark case scenarios
-└── templates/
-    └── index.html                 # Multi-tab CAD workstation frontend
-```
-
----
-
-## 🚀 Quick Start Guide
-
-### 1. Launch the CAD Workstation
-Run the launcher script:
+Optional full Kaggle download (requires user's own `~/.kaggle/kaggle.json` API token):
 ```bash
-python run.py
+python download_kaggle_full.py --show-restricted-guides
 ```
-Open your browser at **`http://127.0.0.1:8000`**.
 
-### 2. Multi-Dataset & Hyperparameter Lab
-- Click on the **"🧪 Multi-Dataset & Parameter Lab"** tab in the top navigation bar.
-- **Browse Real Clinical Radiographs:** Click **"👁️ View CXRs"** under any dataset (Kermany, NIH, COVID-19, RSNA) to browse real radiographs and click any image to load it immediately into the DICOM viewport!
-- **Download More Samples:** Click **"📥 Download & Sync All Dataset Samples"** to automatically pull more verified clinical instances from GitHub/academic mirrors.
-- **Full Kaggle Dataset Ingestion:** Run `python download_kaggle_full.py` to ingest the complete 1.15 GB dataset.
-- **Hyperparameter Testing Playground:** Select different Optimizers (RMSprop, Adam, SGD), Dropout rates, and Decision Thresholds, then click **"Run Diagnosis with Selected Parameters"** to observe real-time differences in classification confidence and Grad-CAM activation maps!
+---
 
-### 3. Run Automated Test Suite
-To verify all 10 unit tests across all models, datasets, and pipelines:
+## 3. Experimental Results (Actual Measured Outcomes)
+
+### Experiment A: Primary Kermany Proposed CNN (`seed=42`, `3,043,521` params)
+- **Patient-Grouped Validation (`n=865`, Best Epoch 7/12):** `ValLoss = 0.1342`, `ValAcc = 95.03%`, `ValAUC = 0.9891`.
+- **Untouched Official Kermany Test (`n=624`: `234` Normal, `390` Pneumonia):**
+  - **`tau = 0.50`:** Accuracy **`83.97%`**, Precision `81.12%`, Sensitivity **`96.92%`**, Specificity **`62.39%`**, F1 **`88.32%`**, `ROC-AUC = 0.9332`, `PR-AUC = 0.9526` (`TP=378, FP=88, TN=146, FN=12`).
+  - **`tau = 0.35` (Paper Triage):** Accuracy **`81.57%`**, Sensitivity **`97.69%`**, Specificity **`54.70%`**, F1 **`86.89%`** (`TP=381, FP=106, TN=128, FN=9`).
+  - **Test Subtypes (`@0.50`):** Bacterial `98.35%` (`n=242`), Viral `94.59%` (`n=148`), Normal `62.39%` (`n=234`).
+  - **CPU Inference Latency:** `32.747 ms/image` (`latency_benchmark.json`, `n=100` runs).
+
+### Ablation Comparison on Identical Untouched Kermany Test Set (`n=624`)
+Full table in `results/ablation_comparison_table.csv` and `results/ablation_comparison_table.md`:
+
+| Experiment | Params | Train (s) | Val Loss | Val AUC | Test Acc @0.50 | Sens @0.50 | Spec @0.50 | F1 @0.50 | Test AUC | Latency (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `proposed` | 3,043,521 | 32,520.5* | 0.1342 | 0.9891 | 83.97% | 96.92% | 62.39% | 88.32% | 0.9332 | 31.094 |
+| `no_bn` | 3,042,305 | 2,689.5 | 0.2093 | 0.9787 | 87.82% | 90.51% | 83.33% | 90.28% | 0.9306 | 28.998 |
+| `no_dropout` | 3,043,521 | 1,543.6 | 0.1263 | 0.9917 | 76.76% | 99.49% | 38.89% | 84.26% | 0.9458 | 30.666 |
+| `low_dropout` | 3,043,521 | 1,455.9 | **0.1202** | **0.9932** | 87.34% | 97.44% | 70.51% | 90.58% | 0.9497 | 31.017 |
+| `res_224` | 6,811,841 | 6,773.3 | 0.1719 | 0.9845 | **90.38%** | 94.62% | **83.33%** | **92.48%** | **0.9504** | 71.484 |
+
+*\*`proposed` elapsed wall-clock included host sleep intervals in Epochs 2–3; active CPU epochs averaged ~155–245s.*
+
+### External Validation Summary (Zero Retraining, `tau=0.50`)
+Full breakdown in `results/external_validation_table.csv` and `results/external_validation.json`:
+- **Exp B — NIH ChestX-ray14:** Clean (`n=1,575`, Pneu vs No Finding): `Acc=46.10%, Sens=79.49%, Spec=45.25%, AUC=0.6491`. All-Cohort (`n=3,009`): `Acc=39.95%, Spec=39.43%, AUC=0.6059` (`66.81%` FP on other non-pneumonia thoracic pathologies).
+- **Exp C — IEEE8023 COVID-19 (Evaluated Separately):** Non-COVID Pneumonia vs No Finding (`n=208`): `Acc=47.12%, Sens=46.84%, Spec=50.00%, AUC=0.4667`; COVID-19 vs No Finding (`n=496`): `Acc=54.64%, Sens=54.81%, Spec=50.00%, AUC=0.4834`.
+- **Exp D — RSNA Stage 2:** Lung Opacity vs Normal (`n=400`): `Acc=78.50%, Sens=87.50%, Spec=69.50%, F1=80.28%, AUC=0.8454`. Opacity vs All `Target=0` (`n=600`): `Acc=64.33%, Spec=52.75%, AUC=0.7716`.
+- **Exp E — CheXpert Frontal Val:** Pneumonia vs Absent (`n=202`, `8` pos): `Acc=47.52%, Sens=75.00%, Spec=46.39%, AUC=0.6469`. Pneumonia vs No Finding (`n=34`): `Acc=70.59%, Sens=75.00%, Spec=69.23%, AUC=0.7837`.
+- **Separate Optional Multi-Dataset Run (`results/optional_multidataset_experiment.json`, 8 epochs):** Training on `Kermany Train + NIH Val (5,336)` yielded `86.22%` Acc (`AUC=0.9318`) on Kermany Test and `87.23%` Acc (`Spec=90.39%`, `Sens=13.04%` on `23` positives) on untouched NIH Test Clean.
+
+### Validation-to-Test Gap Investigation
+1. Zero data leakage and identical ITU-R BT.601 bicubic preprocessing were confirmed.
+2. Within Kermany `Normal`, `test` contains **`70.5%` `NORMAL2-*` (`165/234`)** versus `55.5%` in `train`. Mean predicted probability on `NORMAL2-*` test scans rises to `0.4392` (`56.36%` specificity @ `0.50`) versus `0.2952` (`76.81%` specificity) on `IM-*`.
+3. Per strict anti-leakage rules, decision thresholds (`0.50` and `0.35`) were **never** tuned on the test set (`tau=0.85` on post-hoc sweep reaches `87.66%` test accuracy).
+
+See [DISCREPANCY_REGISTER.md](DISCREPANCY_REGISTER.md) and [TECHNICAL_IMPLEMENTATION_REPORT.md](TECHNICAL_IMPLEMENTATION_REPORT.md) for full details.
+
+---
+
+## 4. Environment Setup & Commands
+
 ```bash
-python test_suite.py
+pip install -r requirements.txt
 ```
-```text
-Ran 10 tests in 0.574s — OK (All tests passing)
-```
+
+1. **Acquire public datasets & generate manifests:**
+   ```bash
+   python dataset_manager.py
+   ```
+2. **Train primary model or ablation variant:**
+   ```bash
+   python train.py --exp proposed --epochs 12 --seed 42
+   # Ablations: --exp no_bn | no_dropout | low_dropout | res_224 [--resume]
+   ```
+3. **Run full evaluation, external validation, ablations, Grad-CAM & plots:**
+   ```bash
+   python evaluate.py
+   ```
+4. **Launch FastAPI CAD workstation (`http://127.0.0.1:8000`):**
+   ```bash
+   python run.py
+   ```
+5. **Run automated test suite (11 tests across unit, manifest, API, & results):**
+   ```bash
+   python test_suite.py
+   ```
+
+---
+
+## 5. REST API Endpoints (`app.py`)
+
+- `GET /` — Interactive CAD workstation UI (`templates/index.html`)
+- `GET /api/health` — Model load status, parameter count, evaluation readiness
+- `GET /api/architecture` — Exact layer-by-layer shapes and parameter counts
+- `GET /api/datasets` & `GET /api/datasets/{dataset_key}/cases` — Real manifest stats & image browser
+- `GET /api/samples` — Verified untouched public test radiographs
+- `GET /api/metrics?threshold=0.50`, `GET /api/roc`, `GET /api/convergence` — Real Kermany test metrics, ROC/PR curves, training curves
+- `GET /api/experiments` — Real 5-model ablation table & CPU latency stats
+- `GET /api/cross-dataset-benchmark` — External cohort evaluations (`Experiments B–E`)
+- `GET /api/gradcam-examples` — Generated Conv Block 4 TP/TN/FP/FN Grad-CAM panels
+- `POST /api/diagnose` — Image upload/sample inference + live Conv Block 4 Grad-CAM (`original`, `heatmap`, `blended`, `side_by_side`)
+- `POST /api/report/html` — Printable clinical-style research triage report with disclaimer
+
+---
+
+## 6. Known Limitations
+
+- CPU-only environment (`cuda=False`); `TensorFlow` is not installed, so `model_keras.py` is verified structurally rather than executed end-to-end.
+- CheXpert validation contains only 8 frontal Pneumonia positives; IEEE8023 contains only 18 `No Finding` negatives; NIH small subset has 39 Pneumonia positives.
+- MIMIC-CXR v2.0 requires PhysioNet credentialing + CITI + DUA and is not automatically downloaded.

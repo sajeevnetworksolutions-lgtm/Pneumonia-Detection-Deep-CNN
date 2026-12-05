@@ -1,0 +1,739 @@
+{
+  "nih_chestxray14": {
+    "experiment": "Experiment B: NIH ChestX-ray14 (External Adult Cohort)",
+    "total_images": 3009,
+    "counts": {
+      "No Finding": 1536,
+      "Other_Pathology_NonPneumonia": 1434,
+      "Pneumonia": 39
+    },
+    "label_mapping_clean": "Pneumonia present (1) vs No Finding only (0); excludes other multi-label pathologies.",
+    "excluded_in_clean_eval": 1434,
+    "clean_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 1575,
+      "n_positive": 39,
+      "n_negative": 1536,
+      "accuracy": 46.1,
+      "precision": 3.56,
+      "sensitivity": 79.49,
+      "specificity": 45.25,
+      "f1_score": 6.81,
+      "fpr": 54.75,
+      "fnr": 20.51,
+      "roc_auc": 0.6491,
+      "pr_auc": 0.0443,
+      "confusion_matrix": {
+        "tp": 31,
+        "fp": 841,
+        "tn": 695,
+        "fn": 8
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9886201991465149,
+          "recall": 0.4524739583333333,
+          "f1-score": 0.6208128628852166,
+          "support": 1536.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.03555045871559633,
+          "recall": 0.7948717948717948,
+          "f1-score": 0.06805708013172337,
+          "support": 39.0
+        },
+        "accuracy": 0.46095238095238095,
+        "macro avg": {
+          "precision": 0.5120853289310556,
+          "recall": 0.6236728766025641,
+          "f1-score": 0.34443497150847,
+          "support": 1575.0
+        },
+        "weighted avg": {
+          "precision": 0.9650203770025112,
+          "recall": 0.46095238095238095,
+          "f1-score": 0.6071255768360826,
+          "support": 1575.0
+        }
+      }
+    },
+    "clean_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 1575,
+      "n_positive": 39,
+      "n_negative": 1536,
+      "accuracy": 40.95,
+      "precision": 3.35,
+      "sensitivity": 82.05,
+      "specificity": 39.91,
+      "f1_score": 6.44,
+      "fpr": 60.09,
+      "fnr": 17.95,
+      "roc_auc": 0.6491,
+      "pr_auc": 0.0443,
+      "confusion_matrix": {
+        "tp": 32,
+        "fp": 923,
+        "tn": 613,
+        "fn": 7
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9887096774193549,
+          "recall": 0.3990885416666667,
+          "f1-score": 0.5686456400742115,
+          "support": 1536.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.033507853403141365,
+          "recall": 0.8205128205128205,
+          "f1-score": 0.06438631790744467,
+          "support": 39.0
+        },
+        "accuracy": 0.4095238095238095,
+        "macro avg": {
+          "precision": 0.5111087654112482,
+          "recall": 0.6098006810897436,
+          "f1-score": 0.31651597899082806,
+          "support": 1575.0
+        },
+        "weighted avg": {
+          "precision": 0.9650570608246678,
+          "recall": 0.4095238095238095,
+          "f1-score": 0.5561592187634153,
+          "support": 1575.0
+        }
+      }
+    },
+    "all_cohort_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 3009,
+      "n_positive": 39,
+      "n_negative": 2970,
+      "accuracy": 39.95,
+      "precision": 1.69,
+      "sensitivity": 79.49,
+      "specificity": 39.43,
+      "f1_score": 3.32,
+      "fpr": 60.57,
+      "fnr": 20.51,
+      "roc_auc": 0.6059,
+      "pr_auc": 0.0196,
+      "confusion_matrix": {
+        "tp": 31,
+        "fp": 1799,
+        "tn": 1171,
+        "fn": 8
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.993214588634436,
+          "recall": 0.3942760942760943,
+          "f1-score": 0.5644733670764039,
+          "support": 2970.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.016939890710382512,
+          "recall": 0.7948717948717948,
+          "f1-score": 0.03317281968967362,
+          "support": 39.0
+        },
+        "accuracy": 0.3994682618810236,
+        "macro avg": {
+          "precision": 0.5050772396724093,
+          "recall": 0.5945739445739445,
+          "f1-score": 0.2988230933830388,
+          "support": 3009.0
+        },
+        "weighted avg": {
+          "precision": 0.9805609783921502,
+          "recall": 0.3994682618810236,
+          "f1-score": 0.5575871187054892,
+          "support": 3009.0
+        }
+      }
+    },
+    "all_cohort_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 3009,
+      "n_positive": 39,
+      "n_negative": 2970,
+      "accuracy": 35.23,
+      "precision": 1.62,
+      "sensitivity": 82.05,
+      "specificity": 34.61,
+      "f1_score": 3.18,
+      "fpr": 65.39,
+      "fnr": 17.95,
+      "roc_auc": 0.6059,
+      "pr_auc": 0.0196,
+      "confusion_matrix": {
+        "tp": 32,
+        "fp": 1942,
+        "tn": 1028,
+        "fn": 7
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9932367149758454,
+          "recall": 0.3461279461279461,
+          "f1-score": 0.5133583021223471,
+          "support": 2970.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.016210739614994935,
+          "recall": 0.8205128205128205,
+          "f1-score": 0.031793343268753105,
+          "support": 39.0
+        },
+        "accuracy": 0.3522765038218677,
+        "macro avg": {
+          "precision": 0.5047237272954201,
+          "recall": 0.5833203833203833,
+          "f1-score": 0.27257582269555014,
+          "support": 3009.0
+        },
+        "weighted avg": {
+          "precision": 0.9805733673390647,
+          "recall": 0.3522765038218677,
+          "f1-score": 0.5071166825160692,
+          "support": 3009.0
+        }
+      }
+    },
+    "other_pathology_positive_rate_at_0_50": 66.81
+  },
+  "covid19_ieee": {
+    "experiment": "Experiment C: IEEE8023 COVID-19 & Multi-Pathogen External Validation",
+    "total_frontal_images": 697,
+    "excluded_non_frontal_or_ct_or_uncertain": 253,
+    "subgroup_breakdown": {
+      "COVID-19": {
+        "count": 478,
+        "mean_predicted_prob": 0.5579,
+        "flagged_pneumonia_rate_at_0_50": 54.81,
+        "flagged_pneumonia_rate_at_0_35": 60.25
+      },
+      "No Finding": {
+        "count": 18,
+        "mean_predicted_prob": 0.537,
+        "flagged_pneumonia_rate_at_0_50": 50.0,
+        "flagged_pneumonia_rate_at_0_35": 55.56
+      },
+      "Non-COVID Pneumonia": {
+        "count": 190,
+        "mean_predicted_prob": 0.4851,
+        "flagged_pneumonia_rate_at_0_50": 46.84,
+        "flagged_pneumonia_rate_at_0_35": 52.11
+      },
+      "Other (Tuberculosis)": {
+        "count": 11,
+        "mean_predicted_prob": 0.5698,
+        "flagged_pneumonia_rate_at_0_50": 54.55,
+        "flagged_pneumonia_rate_at_0_35": 72.73
+      }
+    },
+    "non_covid_pneumonia_vs_nofinding_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 208,
+      "n_positive": 190,
+      "n_negative": 18,
+      "accuracy": 47.12,
+      "precision": 90.82,
+      "sensitivity": 46.84,
+      "specificity": 50.0,
+      "f1_score": 61.81,
+      "fpr": 50.0,
+      "fnr": 53.16,
+      "roc_auc": 0.4667,
+      "pr_auc": 0.9051,
+      "confusion_matrix": {
+        "tp": 89,
+        "fp": 9,
+        "tn": 9,
+        "fn": 101
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.08181818181818182,
+          "recall": 0.5,
+          "f1-score": 0.140625,
+          "support": 18.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.9081632653061225,
+          "recall": 0.46842105263157896,
+          "f1-score": 0.6180555555555556,
+          "support": 190.0
+        },
+        "accuracy": 0.47115384615384615,
+        "macro avg": {
+          "precision": 0.4949907235621521,
+          "recall": 0.4842105263157895,
+          "f1-score": 0.3793402777777778,
+          "support": 208.0
+        },
+        "weighted avg": {
+          "precision": 0.8366526330812044,
+          "recall": 0.47115384615384615,
+          "f1-score": 0.5767394497863247,
+          "support": 208.0
+        }
+      }
+    },
+    "non_covid_pneumonia_vs_nofinding_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 208,
+      "n_positive": 190,
+      "n_negative": 18,
+      "accuracy": 51.44,
+      "precision": 90.83,
+      "sensitivity": 52.11,
+      "specificity": 44.44,
+      "f1_score": 66.22,
+      "fpr": 55.56,
+      "fnr": 47.89,
+      "roc_auc": 0.4667,
+      "pr_auc": 0.9051,
+      "confusion_matrix": {
+        "tp": 99,
+        "fp": 10,
+        "tn": 8,
+        "fn": 91
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.08080808080808081,
+          "recall": 0.4444444444444444,
+          "f1-score": 0.13675213675213677,
+          "support": 18.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.908256880733945,
+          "recall": 0.5210526315789473,
+          "f1-score": 0.6622073578595318,
+          "support": 190.0
+        },
+        "accuracy": 0.5144230769230769,
+        "macro avg": {
+          "precision": 0.49453248077101286,
+          "recall": 0.48274853801169587,
+          "f1-score": 0.39947974730583424,
+          "support": 208.0
+        },
+        "weighted avg": {
+          "precision": 0.8366507345865144,
+          "recall": 0.5144230769230769,
+          "f1-score": 0.6167352714175457,
+          "support": 208.0
+        }
+      }
+    },
+    "covid19_vs_nofinding_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 496,
+      "n_positive": 478,
+      "n_negative": 18,
+      "accuracy": 54.64,
+      "precision": 96.68,
+      "sensitivity": 54.81,
+      "specificity": 50.0,
+      "f1_score": 69.96,
+      "fpr": 50.0,
+      "fnr": 45.19,
+      "roc_auc": 0.4834,
+      "pr_auc": 0.9579,
+      "confusion_matrix": {
+        "tp": 262,
+        "fp": 9,
+        "tn": 9,
+        "fn": 216
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.04,
+          "recall": 0.5,
+          "f1-score": 0.07407407407407407,
+          "support": 18.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.966789667896679,
+          "recall": 0.5481171548117155,
+          "f1-score": 0.6995994659546061,
+          "support": 478.0
+        },
+        "accuracy": 0.5463709677419355,
+        "macro avg": {
+          "precision": 0.5033948339483395,
+          "recall": 0.5240585774058577,
+          "f1-score": 0.3868367700143401,
+          "support": 496.0
+        },
+        "weighted avg": {
+          "precision": 0.9331561718842996,
+          "recall": 0.5463709677419355,
+          "f1-score": 0.6768989477008771,
+          "support": 496.0
+        }
+      }
+    },
+    "scientific_note": "COVID-19 is evaluated separately from Non-COVID viral/bacterial pneumonia. The Kermany model was trained on 2018 pediatric scans prior to SARS-CoV-2."
+  },
+  "rsna": {
+    "experiment": "Experiment D: RSNA Pneumonia Detection Challenge (Stage 2 Stratified)",
+    "total_images": 600,
+    "class_counts": {
+      "Normal": 200,
+      "No Lung Opacity / Not Normal": 200,
+      "Lung Opacity": 200
+    },
+    "opacity_vs_normal_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 400,
+      "n_positive": 200,
+      "n_negative": 200,
+      "accuracy": 78.5,
+      "precision": 74.15,
+      "sensitivity": 87.5,
+      "specificity": 69.5,
+      "f1_score": 80.28,
+      "fpr": 30.5,
+      "fnr": 12.5,
+      "roc_auc": 0.8454,
+      "pr_auc": 0.8317,
+      "confusion_matrix": {
+        "tp": 175,
+        "fp": 61,
+        "tn": 139,
+        "fn": 25
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.8475609756097561,
+          "recall": 0.695,
+          "f1-score": 0.7637362637362637,
+          "support": 200.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.7415254237288136,
+          "recall": 0.875,
+          "f1-score": 0.8027522935779816,
+          "support": 200.0
+        },
+        "accuracy": 0.785,
+        "macro avg": {
+          "precision": 0.7945431996692849,
+          "recall": 0.7849999999999999,
+          "f1-score": 0.7832442786571227,
+          "support": 400.0
+        },
+        "weighted avg": {
+          "precision": 0.7945431996692848,
+          "recall": 0.785,
+          "f1-score": 0.7832442786571227,
+          "support": 400.0
+        }
+      }
+    },
+    "opacity_vs_normal_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 400,
+      "n_positive": 200,
+      "n_negative": 200,
+      "accuracy": 76.5,
+      "precision": 71.03,
+      "sensitivity": 89.5,
+      "specificity": 63.5,
+      "f1_score": 79.2,
+      "fpr": 36.5,
+      "fnr": 10.5,
+      "roc_auc": 0.8454,
+      "pr_auc": 0.8317,
+      "confusion_matrix": {
+        "tp": 179,
+        "fp": 73,
+        "tn": 127,
+        "fn": 21
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.8581081081081081,
+          "recall": 0.635,
+          "f1-score": 0.7298850574712644,
+          "support": 200.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.7103174603174603,
+          "recall": 0.895,
+          "f1-score": 0.7920353982300885,
+          "support": 200.0
+        },
+        "accuracy": 0.765,
+        "macro avg": {
+          "precision": 0.7842127842127842,
+          "recall": 0.765,
+          "f1-score": 0.7609602278506764,
+          "support": 400.0
+        },
+        "weighted avg": {
+          "precision": 0.7842127842127843,
+          "recall": 0.765,
+          "f1-score": 0.7609602278506764,
+          "support": 400.0
+        }
+      }
+    },
+    "opacity_vs_all_target0_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 600,
+      "n_positive": 200,
+      "n_negative": 400,
+      "accuracy": 64.33,
+      "precision": 48.08,
+      "sensitivity": 87.5,
+      "specificity": 52.75,
+      "f1_score": 62.06,
+      "fpr": 47.25,
+      "fnr": 12.5,
+      "roc_auc": 0.7716,
+      "pr_auc": 0.5889,
+      "confusion_matrix": {
+        "tp": 175,
+        "fp": 189,
+        "tn": 211,
+        "fn": 25
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.8940677966101694,
+          "recall": 0.5275,
+          "f1-score": 0.6635220125786163,
+          "support": 400.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.4807692307692308,
+          "recall": 0.875,
+          "f1-score": 0.6205673758865248,
+          "support": 200.0
+        },
+        "accuracy": 0.6433333333333333,
+        "macro avg": {
+          "precision": 0.6874185136897001,
+          "recall": 0.7012499999999999,
+          "f1-score": 0.6420446942325706,
+          "support": 600.0
+        },
+        "weighted avg": {
+          "precision": 0.7563016079965232,
+          "recall": 0.6433333333333333,
+          "f1-score": 0.6492038003479191,
+          "support": 600.0
+        }
+      }
+    },
+    "opacity_vs_all_target0_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 600,
+      "n_positive": 200,
+      "n_negative": 400,
+      "accuracy": 61.17,
+      "precision": 45.78,
+      "sensitivity": 89.5,
+      "specificity": 47.0,
+      "f1_score": 60.58,
+      "fpr": 53.0,
+      "fnr": 10.5,
+      "roc_auc": 0.7716,
+      "pr_auc": 0.5889,
+      "confusion_matrix": {
+        "tp": 179,
+        "fp": 212,
+        "tn": 188,
+        "fn": 21
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.8995215311004785,
+          "recall": 0.47,
+          "f1-score": 0.6174055829228243,
+          "support": 400.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.4578005115089514,
+          "recall": 0.895,
+          "f1-score": 0.6057529610829103,
+          "support": 200.0
+        },
+        "accuracy": 0.6116666666666667,
+        "macro avg": {
+          "precision": 0.678661021304715,
+          "recall": 0.6825,
+          "f1-score": 0.6115792720028673,
+          "support": 600.0
+        },
+        "weighted avg": {
+          "precision": 0.7522811912366361,
+          "recall": 0.6116666666666667,
+          "f1-score": 0.613521375642853,
+          "support": 600.0
+        }
+      }
+    },
+    "not_normal_non_opacity_false_positive_rate_at_0_50": 64.0,
+    "scientific_note": "RSNA Lung Opacity (Target=1) denotes radiologist bounding boxes for pneumonia-like opacities, not microbiologically confirmed pneumonia. 'No Lung Opacity / Not Normal' contains other abnormal CXRs."
+  },
+  "chexpert": {
+    "experiment": "Experiment E: CheXpert Official Frontal Validation",
+    "total_frontal_images": 202,
+    "lateral_excluded": 32,
+    "pneumonia_state_counts": {
+      "absent": 194,
+      "present": 8
+    },
+    "pneumonia_vs_absent_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 202,
+      "n_positive": 8,
+      "n_negative": 194,
+      "accuracy": 47.52,
+      "precision": 5.45,
+      "sensitivity": 75.0,
+      "specificity": 46.39,
+      "f1_score": 10.17,
+      "fpr": 53.61,
+      "fnr": 25.0,
+      "roc_auc": 0.6469,
+      "pr_auc": 0.0879,
+      "confusion_matrix": {
+        "tp": 6,
+        "fp": 104,
+        "tn": 90,
+        "fn": 2
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9782608695652174,
+          "recall": 0.4639175257731959,
+          "f1-score": 0.6293706293706294,
+          "support": 194.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.05454545454545454,
+          "recall": 0.75,
+          "f1-score": 0.1016949152542373,
+          "support": 8.0
+        },
+        "accuracy": 0.4752475247524752,
+        "macro avg": {
+          "precision": 0.516403162055336,
+          "recall": 0.606958762886598,
+          "f1-score": 0.3655327723124333,
+          "support": 202.0
+        },
+        "weighted avg": {
+          "precision": 0.9416780808515635,
+          "recall": 0.4752475247524752,
+          "f1-score": 0.6084725812868118,
+          "support": 202.0
+        }
+      }
+    },
+    "pneumonia_vs_absent_at_0_35": {
+      "threshold": 0.35,
+      "n_samples": 202,
+      "n_positive": 8,
+      "n_negative": 194,
+      "accuracy": 44.06,
+      "precision": 5.13,
+      "sensitivity": 75.0,
+      "specificity": 42.78,
+      "f1_score": 9.6,
+      "fpr": 57.22,
+      "fnr": 25.0,
+      "roc_auc": 0.6469,
+      "pr_auc": 0.0879,
+      "confusion_matrix": {
+        "tp": 6,
+        "fp": 111,
+        "tn": 83,
+        "fn": 2
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9764705882352941,
+          "recall": 0.42783505154639173,
+          "f1-score": 0.5949820788530465,
+          "support": 194.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.05128205128205128,
+          "recall": 0.75,
+          "f1-score": 0.096,
+          "support": 8.0
+        },
+        "accuracy": 0.4405940594059406,
+        "macro avg": {
+          "precision": 0.5138763197586727,
+          "recall": 0.5889175257731959,
+          "f1-score": 0.34549103942652326,
+          "support": 202.0
+        },
+        "weighted avg": {
+          "precision": 0.939829458058928,
+          "recall": 0.4405940594059406,
+          "f1-score": 0.5752204123638169,
+          "support": 202.0
+        }
+      }
+    },
+    "pneumonia_vs_nofinding_at_0_50": {
+      "threshold": 0.5,
+      "n_samples": 34,
+      "n_positive": 8,
+      "n_negative": 26,
+      "accuracy": 70.59,
+      "precision": 42.86,
+      "sensitivity": 75.0,
+      "specificity": 69.23,
+      "f1_score": 54.55,
+      "fpr": 30.77,
+      "fnr": 25.0,
+      "roc_auc": 0.7837,
+      "pr_auc": 0.5397,
+      "confusion_matrix": {
+        "tp": 6,
+        "fp": 8,
+        "tn": 18,
+        "fn": 2
+      },
+      "classification_report": {
+        "Normal (0)": {
+          "precision": 0.9,
+          "recall": 0.6923076923076923,
+          "f1-score": 0.782608695652174,
+          "support": 26.0
+        },
+        "Pneumonia (1)": {
+          "precision": 0.42857142857142855,
+          "recall": 0.75,
+          "f1-score": 0.5454545454545454,
+          "support": 8.0
+        },
+        "accuracy": 0.7058823529411765,
+        "macro avg": {
+          "precision": 0.6642857142857143,
+          "recall": 0.7211538461538461,
+          "f1-score": 0.6640316205533596,
+          "support": 34.0
+        },
+        "weighted avg": {
+          "precision": 0.7890756302521008,
+          "recall": 0.7058823529411765,
+          "f1-score": 0.7268077191350849,
+          "support": 34.0
+        }
+      }
+    },
+    "scientific_note": "Official CheXpert validation split contains only 8 Pneumonia-positive frontal scans; interpret AUC/Recall with small-N caveat."
+  }
+}

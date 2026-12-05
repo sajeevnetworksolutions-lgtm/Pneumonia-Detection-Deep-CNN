@@ -1,0 +1,46 @@
+[
+  {
+    "tag": "kermany_TP",
+    "filename": "person139_bacteria_664.jpeg",
+    "ground_truth": "Pneumonia",
+    "predicted_prob": 1.0,
+    "peak_location": [
+      866,
+      0
+    ],
+    "saved_path": "results/gradcam_examples/kermany_TP_person139_bacteria_664.jpeg.png"
+  },
+  {
+    "tag": "kermany_TN",
+    "filename": "IM-0050-0001.jpeg",
+    "ground_truth": "Normal",
+    "predicted_prob": 0.0001,
+    "peak_location": [
+      765,
+      1130
+    ],
+    "saved_path": "results/gradcam_examples/kermany_TN_IM-0050-0001.jpeg.png"
+  },
+  {
+    "tag": "kermany_FP",
+    "filename": "IM-0022-0001.jpeg",
+    "ground_truth": "Normal",
+    "predicted_prob": 0.9994,
+    "peak_location": [
+      112,
+      287
+    ],
+    "saved_path": "results/gradcam_examples/kermany_FP_IM-0022-0001.jpeg.png"
+  },
+  {
+    "tag": "kermany_FN",
+    "filename": "person1682_virus_2899.jpeg",
+    "ground_truth": "Pneumonia",
+    "predicted_prob": 0.0649,
+    "peak_location": [
+      1600,
+      457
+    ],
+    "saved_path": "results/gradcam_examples/kermany_FN_person1682_virus_2899.jpeg.png"
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "exp_name": "multidataset",
+  "description": "Full Proposed 4-Tier CNN (150x150, BatchNorm, Spatial Dropout 0.20-0.40)",
+  "seed": 42,
+  "device": "cpu",
+  "input_size": 150,
+  "use_bn": true,
+  "dropout_rates": [
+    0.2,
+    0.2,
+    0.25,
+    0.3,
+    0.4
+  ],
+  "trainable_parameters": 3043521,
+  "train_samples": 5336,
+  "train_normal": 2112,
+  "train_pneumonia": 3224,
+  "val_samples": 865,
+  "class_weights": {
+    "normal_0": 1.2633,
+    "pneumonia_1": 0.8275
+  },
+  "epochs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "train_loss": [
+    0.3748,
+    0.2871,
+    0.25,
+    0.2399,
+    0.2305,
+    0.2237,
+    0.205,
+    0.2082
+  ],
+  "val_loss": [
+    0.2038,
+    0.1905,
+    0.1847,
+    0.3216,
+    0.1531,
+    0.177,
+    0.129,
+    0.1661
+  ],
+  "train_acc": [
+    84.28,
+    88.96,
+    90.85,
+    91.19,
+    91.81,
+    91.66,
+    92.11,
+    92.45
+  ],
+  "val_acc": [
+    91.68,
+    92.37,
+    92.25,
+    82.43,
+    93.76,
+    92.6,
+    95.26,
+    93.41
+  ],
+  "val_roc_auc": [
+    0.9694,
+    0.9814,
+    0.976,
+    0.9862,
+    0.9843,
+    0.9866,
+    0.9876,
+    0.9855
+  ],
+  "official_val_acc": [],
+  "learning_rate": [
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.001
+  ],
+  "epoch_duration_sec": [
+    237.22,
+    166.53,
+    152.5,
+    148.55,
+    158.35,
+    147.52,
+    144.13,
+    155.03
+  ],
+  "total_training_duration_sec": 1310.51,
+  "best_epoch": 7,
+  "best_val_loss": 0.129
+}

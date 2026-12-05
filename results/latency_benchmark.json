@@ -1,0 +1,9 @@
+{
+  "device": "cpu",
+  "input_size": 150,
+  "n_runs": 100,
+  "mean_ms": 32.747,
+  "median_ms": 31.86,
+  "p95_ms": 38.181,
+  "std_ms": 3.487
+}

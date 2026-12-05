@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-04 23:42:41",
+  "datasets": {
+    "kermany": {
+      "title": "Kermany Pediatric Chest X-Ray Dataset",
+      "institution": "Guangzhou Women and Children's Medical Center",
+      "domain": "Pediatric Thoracic (AP View, ages 1-5)",
+      "official_source": "Kermany et al. (Cell 2018), Mendeley DOI: 10.17632/rscbjbr9sj.2; HF mirror: hf-vision/chest-xray-pneumonia",
+      "license": "CC-BY-4.0",
+      "access_type": "Public (Automated via HuggingFace Parquet / Kaggle CLI)",
+      "role": "Primary Training, Validation, and Untouched Official Test Cohort",
+      "label_mapping_notes": "Binary classification: NORMAL (0) vs PNEUMONIA (1, includes bacterial and viral subtypes).",
+      "acquired_images": 5856,
+      "unique_patients": 4097,
+      "splits": {
+        "val": {
+          "total": 16,
+          "classes": {
+            "Normal": 8,
+            "Pneumonia": 8
+          }
+        },
+        "test": {
+          "total": 624,
+          "classes": {
+            "Normal": 234,
+            "Pneumonia": 390
+          }
+        },
+        "train": {
+          "total": 5216,
+          "classes": {
+            "Normal": 1341,
+            "Pneumonia": 3875
+          }
+        }
+      }
+    },
+    "nih_chestxray14": {
+      "title": "NIH ChestX-ray14 (Subset)",
+      "institution": "National Institutes of Health Clinical Center",
+      "domain": "Adult Frontal Thoracic (PA/AP Views)",
+      "official_source": "Wang et al. (IEEE CVPR 2017); HF subset: Sohaibsoussi/NIH-Chest-X-ray-dataset-small",
+      "license": "CC0 / Public Domain (NIH Clinical Center)",
+      "access_type": "Public (Automated via HuggingFace Parquet)",
+      "role": "External Adult Validation (Zero Retraining)",
+      "label_mapping_notes": "15-class multi-label dataset. Evaluated under two explicit mappings: (1) Strict Clean: Pneumonia present (1) vs No Finding only (0), excluding ambiguous other pathologies; (2) All-Cohort: Pneumonia present (1) vs All Non-Pneumonia including other pathologies (0).",
+      "acquired_images": 3009,
+      "unique_patients": 2260,
+      "splits": {
+        "test": {
+          "total": 1279,
+          "classes": {
+            "Non-Pneumonia": 1256,
+            "Pneumonia": 23
+          }
+        },
+        "val": {
+          "total": 1730,
+          "classes": {
+            "Non-Pneumonia": 1714,
+            "Pneumonia": 16
+          }
+        }
+      }
+    },
+    "covid19_ieee": {
+      "title": "IEEE8023 COVID-19 & Multi-Pathogen CXR Dataset",
+      "institution": "Multi-Institutional Open Clinical Collection (Cohen et al.)",
+      "domain": "Adult/Mixed Frontal Chest X-Rays (PA, AP, AP Supine)",
+      "official_source": "https://github.com/ieee8023/covid-chestxray-dataset",
+      "license": "Per-record open licenses in metadata.csv (CC-BY, CC-BY-NC, MIT, Apache 2.0)",
+      "access_type": "Public (Automated via GitHub)",
+      "role": "External Multi-Pathogen Validation (Zero Retraining)",
+      "label_mapping_notes": "Lateral views, CT scans, and 'todo'/'Unknown' labels are excluded. COVID-19 is evaluated SEPARATELY from Non-COVID Viral/Bacterial Pneumonia and No Finding.",
+      "acquired_images": 697,
+      "unique_patients": 423,
+      "splits": {
+        "external_eval": {
+          "total": 697,
+          "classes": {
+            "COVID-19": 478,
+            "Non-COVID Pneumonia": 190,
+            "No Finding": 18,
+            "Other (Tuberculosis)": 11
+          }
+        }
+      }
+    },
+    "rsna": {
+      "title": "RSNA Pneumonia Detection Challenge (Stage 2 Stratified Sample)",
+      "institution": "Radiological Society of North America (derived from NIH CXRs)",
+      "domain": "Adult Frontal DICOM Radiographs",
+      "official_source": "RSNA / Kaggle rsna-pneumonia-detection-challenge; HF mirror: Baldezo313/rsna-pneumonia-dataset",
+      "license": "RSNA Competition & Academic Research Terms",
+      "access_type": "Public Mirror (Automated DICOM acquisition via HuggingFace + Kaggle CLI supported)",
+      "role": "External Bounding-Box Opacity Validation (Zero Retraining)",
+      "label_mapping_notes": "RSNA Target=1 denotes 'Lung Opacity' bounding-box annotations suggestive of pneumonia, NOT microbiologically confirmed pneumonia. Target=0 is split into 'Normal' and 'No Lung Opacity / Not Normal' (other thoracic abnormalities). Evaluated on both.",
+      "acquired_images": 600,
+      "unique_patients": 600,
+      "splits": {
+        "external_eval": {
+          "total": 600,
+          "classes": {
+            "Normal": 200,
+            "No Lung Opacity / Not Normal": 200,
+            "Lung Opacity": 200
+          }
+        }
+      }
+    },
+    "chexpert": {
+      "title": "CheXpert Official Validation Set",
+      "institution": "Stanford University AIMI Center",
+      "domain": "Adult Clinical Radiographs (Frontal filtered)",
+      "official_source": "Irvin et al. (AAAI 2019); HF mirror: danjacobellis/chexpert",
+      "license": "Stanford Research Use Agreement",
+      "access_type": "Public Validation Split (Automated via HuggingFace; full train requires AIMI/11.5 GB)",
+      "role": "External Validation (Zero Retraining)",
+      "label_mapping_notes": "Lateral views excluded. Uncertain (1) and unlabeled (0) Pneumonia records are tracked separately. Evaluated on Pneumonia=present (1) vs No Finding=present (0) and vs Pneumonia=absent (0).",
+      "acquired_images": 202,
+      "unique_patients": 200,
+      "splits": {
+        "val": {
+          "total": 202,
+          "classes": {
+            "Pneumonia-Absent": 194,
+            "Pneumonia": 8
+          }
+        }
+      }
+    },
+    "mimic_cxr": {
+      "title": "MIMIC-CXR v2.0 (Documented Restricted Dataset)",
+      "institution": "MIT Lab for Computational Physiology / Beth Israel Deaconess",
+      "domain": "ICU Chest Radiographs (377,110 images)",
+      "official_source": "https://physionet.org/content/mimic-cxr/2.0.0/",
+      "license": "PhysioNet Credentialed Health Data License 1.5.0",
+      "access_type": "RESTRICTED (Requires PhysioNet credentialing, CITI training, and signed DUA)",
+      "role": "Not downloaded automatically; acquisition instructions documented",
+      "label_mapping_notes": "Supports CheXpert/NegBio NLP labels; blocked by credentialed DUA requirement.",
+      "acquired_images": 0,
+      "unique_patients": 0,
+      "splits": {}
+    }
+  },
+  "integrity_audit": {
+    "exact_sha256_duplicate_groups": 30,
+    "intra_dataset_exact_duplicates": 30,
+    "kermany_cross_split_exact_image_leaks": 0,
+    "cross_dataset_exact_overlaps": 0,
+    "kermany_train_test_patient_id_overlap_count": 0,
+    "kermany_train_val_patient_id_overlap_count": 0,
+    "sample_cross_split_leaks": [],
+    "sample_kermany_patient_overlaps": [],
+    "sample_cross_dataset_overlaps": []
+  }
+}

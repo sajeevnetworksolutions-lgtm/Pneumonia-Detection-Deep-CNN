@@ -1,0 +1,10 @@
+Dataset,CohortMapping,Samples,Positives,Negatives,Acc_050_pct,Sens_050_pct,Spec_050_pct,F1_050_pct,ROCAUC,Acc_035_pct,Sens_035_pct,Spec_035_pct
+Kermany (Untouched Official Test),Normal vs Bacterial/Viral Pneumonia,624,390,234,83.97,96.92,62.39,88.32,0.9332,81.57,97.69,54.7
+NIH CXR-14 Clean (Pneu vs No Finding),clean_at_0_50,1575,39,1536,46.1,79.49,45.25,6.81,0.6491,40.95,82.05,39.91
+NIH CXR-14 All-Cohort (Pneu vs All Non-Pneu),all_cohort_at_0_50,3009,39,2970,39.95,79.49,39.43,3.32,0.6059,35.23,82.05,34.61
+IEEE8023 Non-COVID Pneumonia vs No Finding,non_covid_pneumonia_vs_nofinding_at_0_50,208,190,18,47.12,46.84,50.0,61.81,0.4667,,,
+IEEE8023 COVID-19 vs No Finding,covid19_vs_nofinding_at_0_50,496,478,18,54.64,54.81,50.0,69.96,0.4834,,,
+RSNA Lung Opacity vs Normal,opacity_vs_normal_at_0_50,400,200,200,78.5,87.5,69.5,80.28,0.8454,76.5,89.5,63.5
+RSNA Lung Opacity vs All Target=0,opacity_vs_all_target0_at_0_50,600,200,400,64.33,87.5,52.75,62.06,0.7716,61.17,89.5,47.0
+CheXpert Val (Pneumonia vs Absent),pneumonia_vs_absent_at_0_50,202,8,194,47.52,75.0,46.39,10.17,0.6469,44.06,75.0,42.78
+CheXpert Val (Pneumonia vs No Finding),pneumonia_vs_nofinding_at_0_50,34,8,26,70.59,75.0,69.23,54.55,0.7837,,,

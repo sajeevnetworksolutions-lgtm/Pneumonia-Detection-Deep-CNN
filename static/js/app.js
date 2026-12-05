@@ -1,22 +1,17 @@
 /**
- * AURA-PNEUMO CAD v2.4 - Radiologist Workstation Controller
- * Manages DICOM viewport manipulations, inference calls, Grad-CAM overlays,
- * multi-dataset cohorts, parameter experimentation, dynamic threshold audits,
- * and clinical report generation.
+ * AURA-PNEUMO Research Workstation Controller
+ * Connects strictly to genuine FastAPI inference, Grad-CAM, and dataset endpoints.
  */
 
 const state = {
-    currentSampleId: "CASE-4412-LOBAR",
     currentImagePath: null,
     uploadedFile: null,
-    selectedOptimizer: "rmsprop",
-    selectedDropout: "proposed",
+    modelVariant: "proposed",
     threshold: 0.50,
     colormap: "turbo",
-    alpha: 0.55,
-    viewMode: "blended", // 'blended' | 'original' | 'heatmap'
-    
-    // Viewport image adjustments
+    alpha: 0.50,
+    viewMode: "blended",
+
     brightness: 0,
     contrast: 100,
     inverted: false,
@@ -28,11 +23,9 @@ const state = {
     dragStartY: 0,
     showReticle: false,
 
-    // Last inference payload
     lastInference: null
 };
 
-// DOM Elements
 const cxrImage = document.getElementById("cxrImage");
 const dicomViewport = document.getElementById("dicomViewport");
 const reticleOverlay = document.getElementById("reticleOverlay");
@@ -43,8 +36,21 @@ const brightnessSlider = document.getElementById("brightnessSlider");
 const contrastSlider = document.getElementById("contrastSlider");
 const alphaSlider = document.getElementById("alphaSlider");
 const colormapSelect = document.getElementById("colormapSelect");
+const modelVariantSelect = document.getElementById("modelVariantSelect");
+const errorAlertBox = document.getElementById("errorAlertBox");
 
-// Tab Switching
+function showError(msg) {
+    if (!errorAlertBox) return;
+    errorAlertBox.innerText = msg;
+    errorAlertBox.style.display = "block";
+}
+
+function clearError() {
+    if (!errorAlertBox) return;
+    errorAlertBox.style.display = "none";
+}
+
+// Tabs
 document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -61,22 +67,21 @@ if (themeToggleBtn) {
     themeToggleBtn.addEventListener("click", () => {
         document.body.classList.toggle("clinical-bright");
         const isBright = document.body.classList.contains("clinical-bright");
-        themeToggleBtn.innerHTML = isBright ? "🌙 Darkroom" : "☀️ Clinical Bright";
+        themeToggleBtn.innerHTML = isBright ? "🌙 Darkroom" : "☀️ Bright Mode";
     });
 }
 
-// Viewport Rendering & Filters
 function applyViewportTransform() {
     if (!cxrImage) return;
-    
     const filterStr = `brightness(${100 + state.brightness}%) contrast(${state.contrast}%) ${state.inverted ? 'invert(100%)' : ''}`;
     const transformStr = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
-    
     cxrImage.style.filter = filterStr;
-    cxrImage.style.transform = transformStr;
+    const frame = document.getElementById("imageFrame");
+    if (frame) {
+        frame.style.transform = transformStr;
+    }
 }
 
-// Pan & Drag Handlers
 dicomViewport.addEventListener("mousedown", (e) => {
     state.isDragging = true;
     state.dragStartX = e.clientX - state.panX;
@@ -90,11 +95,8 @@ window.addEventListener("mousemove", (e) => {
     applyViewportTransform();
 });
 
-window.addEventListener("mouseup", () => {
-    state.isDragging = false;
-});
+window.addEventListener("mouseup", () => { state.isDragging = false; });
 
-// Zoom Wheel
 dicomViewport.addEventListener("wheel", (e) => {
     e.preventDefault();
     const zoomFactor = e.deltaY < 0 ? 0.15 : -0.15;
@@ -102,7 +104,6 @@ dicomViewport.addEventListener("wheel", (e) => {
     applyViewportTransform();
 });
 
-// Reset Viewport
 document.getElementById("btnResetView").addEventListener("click", () => {
     state.brightness = 0;
     state.contrast = 100;
@@ -110,31 +111,29 @@ document.getElementById("btnResetView").addEventListener("click", () => {
     state.zoom = 1.0;
     state.panX = 0;
     state.panY = 0;
-    
     if (brightnessSlider) brightnessSlider.value = 0;
     if (contrastSlider) contrastSlider.value = 100;
+    document.getElementById("brightnessVal").innerText = "0%";
+    document.getElementById("contrastVal").innerText = "100%";
     document.getElementById("btnInvert").classList.remove("active");
     applyViewportTransform();
 });
 
-// Invert Toggle
 document.getElementById("btnInvert").addEventListener("click", function() {
     state.inverted = !state.inverted;
     this.classList.toggle("active", state.inverted);
     applyViewportTransform();
 });
 
-// Grid / Reticle Toggle
 document.getElementById("btnReticle").addEventListener("click", function() {
     state.showReticle = !state.showReticle;
     this.classList.toggle("active", state.showReticle);
     reticleOverlay.classList.toggle("active", state.showReticle);
 });
 
-// Brightness & Contrast Sliders
 if (brightnessSlider) {
     brightnessSlider.addEventListener("input", (e) => {
-        state.brightness = parseInt(e.target.value);
+        state.brightness = parseInt(e.target.value, 10);
         document.getElementById("brightnessVal").innerText = `${state.brightness > 0 ? '+' : ''}${state.brightness}%`;
         applyViewportTransform();
     });
@@ -142,13 +141,12 @@ if (brightnessSlider) {
 
 if (contrastSlider) {
     contrastSlider.addEventListener("input", (e) => {
-        state.contrast = parseInt(e.target.value);
+        state.contrast = parseInt(e.target.value, 10);
         document.getElementById("contrastVal").innerText = `${state.contrast}%`;
         applyViewportTransform();
     });
 }
 
-// Colormap & Alpha
 if (colormapSelect) {
     colormapSelect.addEventListener("change", (e) => {
         state.colormap = e.target.value;
@@ -164,7 +162,13 @@ if (alphaSlider) {
     });
 }
 
-// View Mode Selector (Blended / Original / Heatmap)
+if (modelVariantSelect) {
+    modelVariantSelect.addEventListener("change", (e) => {
+        state.modelVariant = e.target.value;
+        runInference();
+    });
+}
+
 document.querySelectorAll(".viewmode-btn").forEach(btn => {
     btn.addEventListener("click", () => {
         document.querySelectorAll(".viewmode-btn").forEach(b => b.classList.remove("active"));
@@ -176,17 +180,22 @@ document.querySelectorAll(".viewmode-btn").forEach(btn => {
 
 function updateViewportImage() {
     if (!state.lastInference) return;
-    
-    if (state.viewMode === "blended") {
-        cxrImage.src = state.lastInference.images.blended;
-    } else if (state.viewMode === "original") {
-        cxrImage.src = state.lastInference.images.original;
-    } else if (state.viewMode === "heatmap") {
-        cxrImage.src = state.lastInference.images.heatmap;
+    const imgs = state.lastInference.images;
+    if (state.viewMode === "blended") cxrImage.src = imgs.blended;
+    else if (state.viewMode === "original") cxrImage.src = imgs.original;
+    else if (state.viewMode === "heatmap") cxrImage.src = imgs.heatmap;
+    else if (state.viewMode === "side_by_side") cxrImage.src = imgs.side_by_side;
+
+    // Only show focal reticle on single-panel views
+    if (state.viewMode !== "side_by_side" && state.lastInference.peak_location_norm) {
+        focalTargetBox.style.display = "block";
+        focalTargetBox.style.left = `${state.lastInference.peak_location_norm[0] * 100}%`;
+        focalTargetBox.style.top = `${state.lastInference.peak_location_norm[1] * 100}%`;
+    } else {
+        focalTargetBox.style.display = "none";
     }
 }
 
-// Decision Threshold Slider
 if (thresholdSlider) {
     thresholdSlider.addEventListener("input", (e) => {
         state.threshold = parseFloat(e.target.value);
@@ -195,245 +204,142 @@ if (thresholdSlider) {
     });
 }
 
-// Run Inference API
+document.querySelectorAll(".btn-preset-th").forEach(btn => {
+    btn.addEventListener("click", () => {
+        state.threshold = parseFloat(btn.dataset.th);
+        thresholdSlider.value = state.threshold;
+        thresholdValueDisplay.innerText = state.threshold.toFixed(2);
+        runInference();
+    });
+});
+
 async function runInference() {
+    if (!state.uploadedFile && !state.currentImagePath) {
+        const firstCard = document.querySelector(".sample-card");
+        if (firstCard) {
+            state.currentImagePath = firstCard.dataset.path;
+            document.getElementById("fileNameDisplay").innerText = firstCard.dataset.title;
+        } else {
+            return;
+        }
+    }
+
+    clearError();
     const formData = new FormData();
     formData.append("threshold", state.threshold);
     formData.append("colormap", state.colormap);
     formData.append("alpha", state.alpha);
-    formData.append("optimizer_choice", state.selectedOptimizer || "rmsprop");
+    formData.append("model_variant", state.modelVariant);
 
     if (state.uploadedFile) {
         formData.append("file", state.uploadedFile);
     } else if (state.currentImagePath) {
         formData.append("image_path", state.currentImagePath);
-    } else {
-        formData.append("sample_id", state.currentSampleId);
     }
 
     try {
-        const response = await fetch("/api/diagnose", {
-            method: "POST",
-            body: formData
-        });
-
-        if (!response.ok) throw new Error("Diagnostic inference failed");
+        const response = await fetch("/api/diagnose", { method: "POST", body: formData });
         const data = await response.json();
-        
+        if (!response.ok) {
+            showError(data.detail || "Inference failed.");
+            return;
+        }
         state.lastInference = data;
         updateUIWithResults(data);
     } catch (err) {
-        console.error("Inference Error:", err);
+        showError(`Inference request failed: ${err.message}`);
     }
 }
 
-// Update UI Components
 function updateUIWithResults(data) {
     updateViewportImage();
 
-    // Priority Banner
+    document.getElementById("activeResolutionBadge").innerText = `${data.input_resolution} (${data.model_variant})`;
+    document.getElementById("engineStatusText").innerText = data.model_status;
+
     const banner = document.getElementById("triageBanner");
-    const bannerTitle = document.getElementById("triageTitle");
-    const bannerDesc = document.getElementById("triageDesc");
-    
-    banner.className = `triage-banner ${data.triage_color === 'red' ? 'pneumonia' : data.triage_color === 'yellow' ? 'warning' : 'normal'}`;
-    bannerTitle.innerText = data.triage_tier;
-    bannerDesc.innerText = data.recommendation;
+    banner.className = `triage-banner ${data.triage_color === 'red' || data.triage_color === 'orange' ? 'pneumonia' : data.triage_color === 'yellow' ? 'warning' : 'normal'}`;
+    document.getElementById("triageTitle").innerText = `${data.prediction.toUpperCase()} — ${data.triage_tier}`;
+    document.getElementById("triageDesc").innerText = data.recommendation;
 
-    // Gauge Needle & Reading
-    const probPct = Math.round(data.probability * 100);
+    const probPct = (data.probability * 100).toFixed(1);
     document.getElementById("gaugeScore").innerText = `${probPct}%`;
-    document.getElementById("probStatusLabel").innerText = data.prediction.toUpperCase();
-    
-    // SVG Needle rotation: -90 deg (0%) to +90 deg (100%)
-    const needleAngle = -90 + (probPct / 100) * 180;
+    document.getElementById("probStatusLabel").innerText = `P(PNEUMONIA) @ tau=${data.threshold.toFixed(2)}`;
+
+    const needleAngle = -90 + (data.probability * 180);
     const needleElem = document.getElementById("gaugeNeedle");
-    if (needleElem) {
-        needleElem.style.transform = `rotate(${needleAngle}deg)`;
-    }
+    if (needleElem) needleElem.style.transform = `rotate(${needleAngle}deg)`;
 
-    // Operating metrics chips
-    document.getElementById("operatingSens").innerText = `${data.operating_metrics.sensitivity}%`;
-    document.getElementById("operatingSpec").innerText = `${data.operating_metrics.specificity}%`;
-    document.getElementById("operatingF1").innerText = `${data.operating_metrics.f1_score}%`;
-    document.getElementById("clinicalNoteText").innerText = data.operating_metrics.clinical_interpretation;
-
-    // Focal Target Box (Peak Opacity)
-    if (data.prediction === "Pneumonia" && data.peak_location) {
-        focalTargetBox.style.display = "block";
-        focalTargetBox.style.left = `${data.peak_location[0]}px`;
-        focalTargetBox.style.top = `${data.peak_location[1]}px`;
+    const om = data.operating_metrics || {};
+    if (om.available) {
+        document.getElementById("operatingSens").innerText = `${om.sensitivity}%`;
+        document.getElementById("operatingSpec").innerText = `${om.specificity}%`;
+        document.getElementById("operatingF1").innerText = `${om.f1_score}%`;
+        document.getElementById("operatingAcc").innerText = `${om.accuracy}%`;
+        document.getElementById("clinicalNoteText").innerText = om.clinical_interpretation;
+        if (window.updateConfusionMatrixUI) window.updateConfusionMatrixUI(om);
     } else {
-        focalTargetBox.style.display = "none";
-    }
-
-    // Refresh Confusion Matrix if tab active
-    if (window.updateConfusionMatrixUI) {
-        window.updateConfusionMatrixUI(data.operating_metrics);
+        document.getElementById("operatingSens").innerText = "N/A";
+        document.getElementById("operatingSpec").innerText = "N/A";
+        document.getElementById("operatingF1").innerText = "N/A";
+        document.getElementById("operatingAcc").innerText = "N/A";
+        document.getElementById("clinicalNoteText").innerText = om.message || "Evaluation pending.";
     }
 }
 
-// Sample Card Clicks
 document.querySelectorAll(".sample-card").forEach(card => {
     card.addEventListener("click", () => {
         document.querySelectorAll(".sample-card").forEach(c => c.classList.remove("active"));
         card.classList.add("active");
-        state.currentSampleId = card.dataset.id;
-        state.currentImagePath = null;
+        state.currentImagePath = card.dataset.path;
         state.uploadedFile = null;
-        document.getElementById("fileNameDisplay").innerText = card.querySelector("h4").innerText;
+        document.getElementById("fileNameDisplay").innerText = card.dataset.title;
         runInference();
     });
 });
 
-// Drag & Drop File Upload
+// Upload handler
 const dropZone = document.getElementById("dropZone");
 const fileInput = document.getElementById("fileInput");
 
 if (dropZone && fileInput) {
     dropZone.addEventListener("click", () => fileInput.click());
-    
-    dropZone.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        dropZone.style.borderColor = "var(--accent-cyan)";
-    });
-
-    dropZone.addEventListener("dragleave", () => {
-        dropZone.style.borderColor = "var(--border-subtle)";
-    });
-
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.style.borderColor = "var(--accent-cyan)"; });
+    dropZone.addEventListener("dragleave", () => { dropZone.style.borderColor = "var(--border-subtle)"; });
     dropZone.addEventListener("drop", (e) => {
         e.preventDefault();
         dropZone.style.borderColor = "var(--border-subtle)";
-        if (e.dataTransfer.files.length > 0) {
-            handleFileUpload(e.dataTransfer.files[0]);
-        }
+        if (e.dataTransfer.files.length > 0) handleFileUpload(e.dataTransfer.files[0]);
     });
-
     fileInput.addEventListener("change", (e) => {
-        if (e.target.files.length > 0) {
-            handleFileUpload(e.target.files[0]);
-        }
+        if (e.target.files.length > 0) handleFileUpload(e.target.files[0]);
     });
 }
 
 function handleFileUpload(file) {
     state.uploadedFile = file;
-    state.currentSampleId = null;
     state.currentImagePath = null;
     document.querySelectorAll(".sample-card").forEach(c => c.classList.remove("active"));
     document.getElementById("fileNameDisplay").innerText = file.name;
     runInference();
 }
 
-// Multi-Dataset Download All Action
-const btnDownloadAllDatasets = document.getElementById("btnDownloadAllDatasets");
-if (btnDownloadAllDatasets) {
-    btnDownloadAllDatasets.addEventListener("click", async () => {
-        btnDownloadAllDatasets.innerText = "⏳ Downloading Samples from Mirrors...";
-        btnDownloadAllDatasets.disabled = true;
-        try {
-            const resp = await fetch("/api/datasets/download", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: "dataset_key=all"
-            });
-            const res = await resp.json();
-            btnDownloadAllDatasets.innerText = "✓ Sync Complete! All Datasets Updated";
-            setTimeout(() => {
-                btnDownloadAllDatasets.innerText = "📥 Download & Sync All Dataset Samples";
-                btnDownloadAllDatasets.disabled = false;
-            }, 3000);
-        } catch (e) {
-            console.error(e);
-            btnDownloadAllDatasets.innerText = "Sync Failed (Check Connection)";
-            btnDownloadAllDatasets.disabled = false;
-        }
+// Download Grad-CAM side-by-side PNG
+const btnDownloadGradcam = document.getElementById("btnDownloadGradcam");
+if (btnDownloadGradcam) {
+    btnDownloadGradcam.addEventListener("click", () => {
+        if (!state.lastInference || !state.lastInference.images.side_by_side) return;
+        const link = document.createElement("a");
+        link.href = state.lastInference.images.side_by_side;
+        const cleanName = (state.lastInference.case_name || "cxr").replace(/[^a-zA-Z0-9_.-]/g, "_");
+        link.download = `gradcam_${cleanName}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     });
 }
 
-// Multi-Dataset Case Browser Action
-const datasetCasesBrowser = document.getElementById("datasetCasesBrowser");
-const datasetCasesGrid = document.getElementById("datasetCasesGrid");
-const datasetCasesTitle = document.getElementById("datasetCasesTitle");
-const btnCloseCasesBrowser = document.getElementById("btnCloseCasesBrowser");
-
-document.querySelectorAll(".btn-load-dataset-cases").forEach(btn => {
-    btn.addEventListener("click", async () => {
-        const dsKey = btn.dataset.key;
-        datasetCasesBrowser.style.display = "block";
-        datasetCasesGrid.innerHTML = "<p style='font-size: 11px; color: var(--text-dim);'>Loading radiographs...</p>";
-        datasetCasesTitle.innerText = `Clinical Radiographs: ${dsKey.toUpperCase()}`;
-
-        try {
-            const resp = await fetch(`/api/datasets/${dsKey}/cases`);
-            const cases = await resp.json();
-            
-            if (cases.length === 0) {
-                datasetCasesGrid.innerHTML = "<p style='font-size: 11px; color: var(--text-dim);'>No local images found. Click 'Download & Sync All Dataset Samples' above.</p>";
-                return;
-            }
-
-            datasetCasesGrid.innerHTML = "";
-            cases.forEach(c => {
-                const card = document.createElement("div");
-                card.style.cssText = "background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 6px; cursor: pointer; text-align: center;";
-                card.innerHTML = `
-                    <img src="/${c.rel_path}" style="width: 100%; height: 90px; object-fit: cover; border-radius: 4px; background: #000;">
-                    <div style="font-size: 9px; font-weight: 600; margin-top: 4px; color: ${c.ground_truth === 'Normal' ? 'var(--accent-emerald)' : 'var(--accent-crimson)'};">
-                        ${c.ground_truth.toUpperCase()}
-                    </div>
-                    <div style="font-size: 8px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                        ${c.filename}
-                    </div>
-                `;
-                card.addEventListener("click", () => {
-                    state.currentImagePath = c.rel_path;
-                    state.currentSampleId = null;
-                    state.uploadedFile = null;
-                    document.querySelectorAll(".sample-card").forEach(sc => sc.classList.remove("active"));
-                    document.getElementById("fileNameDisplay").innerText = `[${c.dataset}] ${c.filename}`;
-                    
-                    // Switch to Diagnostic Cockpit Tab
-                    document.querySelector('[data-tab="tabWorkstation"]').click();
-                    runInference();
-                });
-                datasetCasesGrid.appendChild(card);
-            });
-        } catch (e) {
-            datasetCasesGrid.innerHTML = "<p style='font-size: 11px; color: #ef4444;'>Failed to load cases.</p>";
-        }
-    });
-});
-
-if (btnCloseCasesBrowser) {
-    btnCloseCasesBrowser.addEventListener("click", () => {
-        datasetCasesBrowser.style.display = "none";
-    });
-}
-
-// Hyperparameter Testing Playground Action
-const btnApplyParamTest = document.getElementById("btnApplyParamTest");
-if (btnApplyParamTest) {
-    btnApplyParamTest.addEventListener("click", () => {
-        const optSelect = document.getElementById("paramSelectOptimizer");
-        const dropSelect = document.getElementById("paramSelectDropout");
-        const thSelect = document.getElementById("paramSelectThreshold");
-
-        state.selectedOptimizer = optSelect.value;
-        state.selectedDropout = dropSelect.value;
-        state.threshold = parseFloat(thSelect.value);
-
-        if (thresholdSlider) thresholdSlider.value = state.threshold;
-        if (thresholdValueDisplay) thresholdValueDisplay.innerText = state.threshold.toFixed(2);
-
-        // Switch to Viewport Tab
-        document.querySelector('[data-tab="tabWorkstation"]').click();
-        runInference();
-    });
-}
-
-// Clinical Report Modal & PDF Print
+// Report Modal
 const reportModal = document.getElementById("reportModal");
 const reportIframe = document.getElementById("reportIframe");
 const btnGenerateReport = document.getElementById("btnGenerateReport");
@@ -442,26 +348,23 @@ const btnCloseModal = document.getElementById("btnCloseModal");
 if (btnGenerateReport) {
     btnGenerateReport.addEventListener("click", async () => {
         if (!state.lastInference) return;
-        
         const inf = state.lastInference;
+        const om = inf.operating_metrics || {};
         const formData = new FormData();
-        formData.append("patient_id", `PED-${Math.floor(1000 + Math.random() * 9000)}`);
-        formData.append("accession_no", `ACC-2026-${Math.floor(100 + Math.random() * 900)}`);
+        formData.append("patient_id", inf.case_name);
+        formData.append("accession_no", `RES-${Date.now().toString().slice(-6)}`);
         formData.append("prediction_label", inf.prediction);
         formData.append("probability", inf.probability);
         formData.append("threshold", inf.threshold);
         formData.append("triage_tier", inf.triage_tier);
-        formData.append("sensitivity", inf.operating_metrics.sensitivity);
-        formData.append("specificity", inf.operating_metrics.specificity);
+        formData.append("sensitivity", om.sensitivity || 0);
+        formData.append("specificity", om.specificity || 0);
         formData.append("original_b64", inf.images.original);
         formData.append("gradcam_b64", inf.images.blended);
         formData.append("notes", inf.recommendation);
+        formData.append("exam_source", inf.case_name);
 
-        const resp = await fetch("/api/report/html", {
-            method: "POST",
-            body: formData
-        });
-
+        const resp = await fetch("/api/report/html", { method: "POST", body: formData });
         const html = await resp.text();
         reportModal.classList.add("active");
         reportIframe.srcdoc = html;
@@ -469,12 +372,9 @@ if (btnGenerateReport) {
 }
 
 if (btnCloseModal) {
-    btnCloseModal.addEventListener("click", () => {
-        reportModal.classList.remove("active");
-    });
+    btnCloseModal.addEventListener("click", () => reportModal.classList.remove("active"));
 }
 
-// Initial Boot Inference
 window.addEventListener("DOMContentLoaded", () => {
     applyViewportTransform();
     runInference();

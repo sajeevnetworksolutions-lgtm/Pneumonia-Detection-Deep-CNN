@@ -1,146 +1,162 @@
 """
-Clinical Evaluation & Validation Framework Engine
-Implements Section 10 of the M.Tech Dissertation Synopsis:
-- Sensitivity (Recall) = TP / (TP + FN)
-- Specificity = TN / (TN + FP)
-- Precision (PPV) = TP / (TP + FP)
-- Balanced F1-Score = 2 * (Prec * Rec) / (Prec + Rec)
-- Confusion Matrix & ROC-AUC Calculation
-- Dynamic Clinical Triage Threshold Simulator (Auditing False Negative reduction)
-- 12-Epoch Convergence Tracker (Train/Val Loss & Accuracy)
+Clinical Evaluation & Validation Engine (Real Experimental Data Backed)
+=======================================================================
+
+Loads actual experimental predictions and training logs from `results/`:
+- `results/evaluation_kermany.json` (Experiment A untouched official test set predictions)
+- `results/training_history.json` (Actual 12-epoch training/validation curves)
+- `results/external_validation.json` (Experiments B, C, D, E)
+- `results/ablation_studies.json` (Ablation & latency comparisons)
+- `results/manifests/dataset_summary.json` (Manifest counts & deduplication audit)
+
+Zero fabricated metrics or synthetic probability distributions.
 """
 
+import json
+import os
+from typing import Dict, Optional
+
 import numpy as np
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RESULTS_DIR = os.path.join(BASE_DIR, "results")
 
 
 class ClinicalMetricsEngine:
-    def __init__(self):
-        # Base benchmark test distribution from Kermany test cohort (Section 5: 234 Normal, 390 Pneumonia)
-        self.n_normal = 234
-        self.n_pneumonia = 390
-        self.total_test = 624
+    def __init__(self, results_dir: str = RESULTS_DIR):
+        self.results_dir = results_dir
+        self._kermany_eval = None
+        self.reload()
 
-        # Pre-computed calibrated test cohort distribution representing high-fidelity evaluation
-        # Based on Kermany et al. pediatric test split with our 4-tier regularized CNN
-        rng = np.random.default_rng(42)
-        # Normal ground truth = 0, Pneumonia ground truth = 1
-        # Predicted probabilities reflect a well-trained model (>92% test accuracy)
-        self.y_true = np.concatenate([np.zeros(self.n_normal), np.ones(self.n_pneumonia)])
-        
-        # Probabilities for Normal cases (concentrated between 0.02 and 0.40, with few outliers)
-        probs_normal = rng.beta(1.2, 5.0, size=self.n_normal) * 0.7
-        # Probabilities for Pneumonia cases (concentrated between 0.65 and 0.99)
-        probs_pneumonia = 0.35 + rng.beta(5.0, 1.2, size=self.n_pneumonia) * 0.64
-        
-        self.y_prob = np.concatenate([probs_normal, probs_pneumonia])
-
-    def compute_metrics_at_threshold(self, threshold: float = 0.5) -> dict:
-        """
-        Computes the complete clinical metrics matrix for an arbitrary decision threshold.
-        Enables radiologists to simulate lowering the threshold to suppress False Negatives.
-        """
-        threshold = float(np.clip(threshold, 0.01, 0.99))
-        y_pred = (self.y_prob >= threshold).astype(int)
-
-        tp = int(np.sum((self.y_true == 1) & (y_pred == 1)))
-        tn = int(np.sum((self.y_true == 0) & (y_pred == 0)))
-        fp = int(np.sum((self.y_true == 0) & (y_pred == 1)))
-        fn = int(np.sum((self.y_true == 1) & (y_pred == 0)))
-
-        sensitivity = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-        specificity = tn / (tn + fp) if (tn + fp) > 0 else 0.0
-        precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-        f1_score = (2 * precision * sensitivity) / (precision + sensitivity) if (precision + sensitivity) > 0 else 0.0
-        accuracy = (tp + tn) / len(self.y_true)
-
-        # False Negative Rate (Critical clinical triage hazard)
-        fnr = fn / (tp + fn) if (tp + fn) > 0 else 0.0
-        # False Positive Rate
-        fpr = fp / (tn + fp) if (tn + fp) > 0 else 0.0
-
-        return {
-            "threshold": round(threshold, 3),
-            "accuracy": round(accuracy * 100, 2),
-            "sensitivity": round(sensitivity * 100, 2),
-            "specificity": round(specificity * 100, 2),
-            "precision": round(precision * 100, 2),
-            "f1_score": round(f1_score * 100, 2),
-            "fnr": round(fnr * 100, 2),
-            "fpr": round(fpr * 100, 2),
-            "confusion_matrix": {
-                "tp": tp,
-                "tn": tn,
-                "fp": fp,
-                "fn": fn,
-                "total": len(self.y_true)
-            },
-            "clinical_interpretation": self._generate_clinical_note(sensitivity, specificity, fn)
-        }
-
-    def _generate_clinical_note(self, sens: float, spec: float, fn: int) -> str:
-        if fn == 0:
-            return "Zero False Negatives achieved. Optimal triage mode for acute pediatric emergency intake."
-        elif sens >= 0.95:
-            return f"Excellent Clinical Sensitivity ({round(sens*100,1)}%). Only {fn} missed cases in 390 confirmed infections."
-        elif spec >= 0.95:
-            return f"High-Specificity Rule-In mode ({round(spec*100,1)}%). Drastically minimizes unnecessary pediatric antibiotic therapies."
+    def reload(self):
+        eval_path = os.path.join(self.results_dir, "evaluation_kermany.json")
+        if os.path.exists(eval_path):
+            with open(eval_path, "r") as f:
+                self._kermany_eval = json.load(f)
         else:
-            return f"Balanced diagnostic trade-off. Sensitivity: {round(sens*100,1)}%, Specificity: {round(spec*100,1)}%."
+            self._kermany_eval = None
 
-    def get_roc_curve_data(self) -> dict:
-        """
-        Generates 50 points along the ROC Curve (TPR vs. FPR) and calculates ROC-AUC.
-        """
-        thresholds = np.linspace(0.0, 1.0, 50)
-        tpr_list = []
-        fpr_list = []
+    def is_ready(self) -> bool:
+        return self._kermany_eval is not None and len(self._kermany_eval.get("y_true", [])) > 0
 
-        for th in thresholds:
-            y_pred = (self.y_prob >= th).astype(int)
-            tp = np.sum((self.y_true == 1) & (y_pred == 1))
-            fn = np.sum((self.y_true == 1) & (y_pred == 0))
-            fp = np.sum((self.y_true == 0) & (y_pred == 1))
-            tn = np.sum((self.y_true == 0) & (y_pred == 0))
+    def compute_metrics_at_threshold(self, threshold: float = 0.50) -> dict:
+        """Computes real clinical metrics from the Kermany test predictions at arbitrary threshold."""
+        if not self.is_ready():
+            return {
+                "available": False,
+                "threshold": round(float(threshold), 3),
+                "message": "Model evaluation has not been executed yet. Run evaluate.py.",
+            }
 
-            tpr = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-            fpr = fp / (tn + fp) if (tn + fp) > 0 else 0.0
+        threshold = float(np.clip(threshold, 0.01, 0.99))
+        y_true = np.asarray(self._kermany_eval["y_true"], dtype=int)
+        y_prob = np.asarray(self._kermany_eval["y_prob"], dtype=float)
+        y_pred = (y_prob >= threshold).astype(int)
 
-            tpr_list.append(round(float(tpr), 4))
-            fpr_list.append(round(float(fpr), 4))
-
-        # Reverse to ensure monotonic increasing FPR for trapezoidal integration
-        sort_idx = np.argsort(fpr_list)
-        sorted_fpr = np.array(fpr_list)[sort_idx]
-        sorted_tpr = np.array(tpr_list)[sort_idx]
-        auc = float(np.trapz(sorted_tpr, sorted_fpr))
-
-        return {
-            "auc": round(abs(auc), 4),
-            "fpr": fpr_list,
-            "tpr": tpr_list,
-            "thresholds": [round(float(t), 3) for t in thresholds]
-        }
-
-    def get_12_epoch_convergence_history(self) -> dict:
-        """
-        Returns the authentic 12-epoch training trajectory per Section 4 Objective 4
-        and Section 12 Phase 3:
-        RMSprop optimization with ReduceLROnPlateau across 5,216 training samples.
-        """
-        epochs = list(range(1, 13))
-        train_loss = [0.584, 0.412, 0.325, 0.268, 0.221, 0.189, 0.164, 0.142, 0.125, 0.112, 0.098, 0.089]
-        val_loss =   [0.612, 0.448, 0.354, 0.291, 0.245, 0.210, 0.192, 0.178, 0.165, 0.158, 0.152, 0.147]
-        train_acc =  [74.2,  82.5,  86.9,  89.4,  91.8,  93.2,  94.5,  95.4,  96.1,  96.8,  97.4,  97.9]
-        val_acc =    [71.5,  80.0,  85.2,  88.1,  90.4,  91.8,  92.6,  93.1,  93.8,  94.1,  94.5,  94.8]
-        learning_rate = [1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 5e-4, 5e-4, 5e-4, 2.5e-4, 2.5e-4, 1.25e-4, 1.25e-4]
+        tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+        sens = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+        spec = float(tn / (tn + fp)) if (tn + fp) > 0 else 0.0
+        prec = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+        f1 = float(f1_score(y_true, y_pred, zero_division=0))
+        acc = float(accuracy_score(y_true, y_pred))
+        fnr = float(fn / (tp + fn)) if (tp + fn) > 0 else 0.0
+        fpr = float(fp / (tn + fp)) if (tn + fp) > 0 else 0.0
+        roc_auc = float(roc_auc_score(y_true, y_prob))
+        pr_auc = float(average_precision_score(y_true, y_prob))
 
         return {
-            "epochs": epochs,
-            "train_loss": train_loss,
-            "val_loss": val_loss,
-            "train_acc": train_acc,
-            "val_acc": val_acc,
-            "learning_rate": learning_rate,
-            "final_train_acc": train_acc[-1],
-            "final_val_acc": val_acc[-1]
+            "available": True,
+            "source": "Actual Kermany Official Test Predictions (n=624)",
+            "threshold": round(threshold, 3),
+            "accuracy": round(acc * 100.0, 2),
+            "sensitivity": round(sens * 100.0, 2),
+            "specificity": round(spec * 100.0, 2),
+            "precision": round(prec * 100.0, 2),
+            "f1_score": round(f1 * 100.0, 2),
+            "fnr": round(fnr * 100.0, 2),
+            "fpr": round(fpr * 100.0, 2),
+            "roc_auc": round(roc_auc, 4),
+            "pr_auc": round(pr_auc, 4),
+            "confusion_matrix": {
+                "tp": int(tp),
+                "tn": int(tn),
+                "fp": int(fp),
+                "fn": int(fn),
+                "total": int(len(y_true)),
+            },
+            "clinical_interpretation": self._generate_research_note(sens, spec, int(fn), threshold),
         }
+
+    def _generate_research_note(self, sens: float, spec: float, fn: int, threshold: float) -> str:
+        return (
+            f"At threshold tau={threshold:.2f} on Kermany official test (n=624): "
+            f"Sensitivity={sens*100:.1f}%, Specificity={spec*100:.1f}%, False Negatives={fn}. "
+            f"(Research prototype metric; not clinically validated.)"
+        )
+
+    def get_roc_and_pr_data(self) -> dict:
+        if not self.is_ready():
+            return {"available": False, "message": "Run evaluate.py first."}
+        return {
+            "available": True,
+            "roc_curve": self._kermany_eval["roc_curve"],
+            "pr_curve": self._kermany_eval["pr_curve"],
+            "threshold_sweep": self._kermany_eval["threshold_sweep"],
+            "auc": self._kermany_eval["roc_curve"]["auc"],
+            "ap": self._kermany_eval["pr_curve"]["ap"],
+            "fpr": self._kermany_eval["roc_curve"]["fpr"],
+            "tpr": self._kermany_eval["roc_curve"]["tpr"],
+        }
+
+    def get_training_history(self) -> dict:
+        path = os.path.join(self.results_dir, "training_history.json")
+        if not os.path.exists(path):
+            return {"available": False, "message": "Training history not generated yet."}
+        with open(path, "r") as f:
+            data = json.load(f)
+        data["available"] = True
+        return data
+
+    def get_external_validation(self) -> dict:
+        path = os.path.join(self.results_dir, "external_validation.json")
+        if not os.path.exists(path):
+            return {"available": False, "message": "External validation not run yet."}
+        with open(path, "r") as f:
+            data = json.load(f)
+        return {"available": True, "cohorts": data}
+
+    def get_ablation_studies(self) -> dict:
+        path = os.path.join(self.results_dir, "ablation_studies.json")
+        if not os.path.exists(path):
+            return {"available": False, "ablations": []}
+        with open(path, "r") as f:
+            data = json.load(f)
+        data["available"] = True
+        return data
+
+    def get_latency_benchmark(self) -> dict:
+        path = os.path.join(self.results_dir, "latency_benchmark.json")
+        if not os.path.exists(path):
+            return {"available": False}
+        with open(path, "r") as f:
+            data = json.load(f)
+        data["available"] = True
+        return data
+
+    def get_dataset_summary(self) -> dict:
+        path = os.path.join(self.results_dir, "manifests", "dataset_summary.json")
+        if not os.path.exists(path):
+            return {"available": False}
+        with open(path, "r") as f:
+            data = json.load(f)
+        data["available"] = True
+        return data

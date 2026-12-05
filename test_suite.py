@@ -1,160 +1,284 @@
 """
-Comprehensive Test Suite for Pneumonia CAD System
-Verifies model architecture, data pipeline, Grad-CAM, metrics, report generation,
-multi-dataset ingestion, and hyperparameter benchmarking.
+Automated Test Suite for AURA-PNEUMO Research System
+====================================================
+
+Explicitly separates:
+1. Unit Tests (preprocessing, splitting, duplicate detection, model architecture,
+   Grad-CAM, metrics, label mapping, report generation)
+2. Integration Tests (FastAPI endpoints, end-to-end upload -> inference -> Grad-CAM -> report)
+3. Experimental Artifact Verification Tests (trained checkpoints, Kermany test results,
+   external dataset evaluations, ablation results)
 """
 
+import io
+import json
 import os
+import tempfile
 import unittest
+
 import numpy as np
+import pandas as pd
 import torch
+from fastapi.testclient import TestClient
+from PIL import Image
 
-from model_torch import PneumoniaCNN, initialize_model
 from data_pipeline import (
-    rgb_to_clinical_grayscale,
+    CXRDataset,
+    apply_affine_augmentation,
     preprocess_radiograph,
-    apply_affine_augmentation
+    rgb_to_clinical_grayscale,
 )
-from explainability import GradCAM, overlay_heatmap
-from metrics_engine import ClinicalMetricsEngine
+from dataset_manager import (
+    DATASET_REGISTRY,
+    audit_duplicates_and_save_manifests,
+    get_all_dataset_status,
+    sha256_bytes,
+)
+from evaluate import compute_binary_metrics
+from explainability import GradCAM, create_side_by_side_panel, overlay_heatmap
+from model_torch import PneumoniaCNN, initialize_model
 from report_generator import build_clinical_report_html
-from sample_generator import generate_thoracic_radiograph
-from dataset_manager import get_all_dataset_status, count_local_dataset_files, get_dataset_case_list
-from parameter_experimenter import get_benchmark_experiments
-from cross_dataset_evaluator import get_cross_dataset_benchmark
+from train import build_kermany_patient_splits
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RESULTS_DIR = os.path.join(BASE_DIR, "results")
+MANIFEST_DIR = os.path.join(RESULTS_DIR, "manifests")
+SAVED_MODELS_DIR = os.path.join(BASE_DIR, "saved_models")
 
 
-class TestPneumoniaCAD(unittest.TestCase):
+def _make_dummy_png_bytes(width: int = 200, height: int = 200) -> bytes:
+    arr = np.random.default_rng(123).integers(20, 220, size=(height, width, 3), dtype=np.uint8)
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+class Test01UnitComponents(unittest.TestCase):
+    """Unit tests for core ML, data, and explainability building blocks."""
+
+    def test_itu_bt601_grayscale_and_preprocessing(self):
+        # Pure red, green, blue verification of ITU-R BT.601 formula
+        rgb = np.zeros((10, 10, 3), dtype=np.uint8)
+        rgb[:, :, 0] = 100
+        rgb[:, :, 1] = 200
+        rgb[:, :, 2] = 50
+        gray = rgb_to_clinical_grayscale(rgb)
+        expected = 0.299 * 100 + 0.587 * 200 + 0.114 * 50
+        self.assertAlmostEqual(float(gray[0, 0]), expected, places=4)
+
+        png_bytes = _make_dummy_png_bytes(320, 280)
+        res = preprocess_radiograph(png_bytes, target_size=(150, 150))
+        self.assertEqual(res["tensor"].shape, (1, 1, 150, 150))
+        self.assertEqual(res["original_shape"], (280, 320))
+        self.assertGreaterEqual(float(res["normalized_np"].min()), 0.0)
+        self.assertLessEqual(float(res["normalized_np"].max()), 1.0)
+
+        # Reject invalid bytes
+        with self.assertRaises(Exception):
+            preprocess_radiograph(b"not-a-valid-image")
+
+    def test_affine_augmentation_bounds(self):
+        base = np.random.default_rng(7).random((150, 150), dtype=np.float32)
+        aug = apply_affine_augmentation(base, seed=7)
+        self.assertEqual(aug.shape, (150, 150))
+        self.assertGreaterEqual(float(aug.min()), 0.0)
+        self.assertLessEqual(float(aug.max()), 1.0)
+
+    def test_model_architecture_and_ablation_variants(self):
+        model = initialize_model(device="cpu", input_size=150, use_bn=True)
+        summary = model.get_parameter_summary()
+        # Exact mathematical parameter count for Section 8 specification: 3,043,521 trainable
+        self.assertEqual(summary["trainable_parameters"], 3043521)
+        self.assertEqual(summary["flatten_dim"], 20736)
+
+        shapes = model.trace_tensor_dimensions()
+        expected_shapes = [
+            [1, 1, 150, 150],
+            [1, 32, 75, 75],
+            [1, 64, 37, 37],
+            [1, 128, 18, 18],
+            [1, 256, 9, 9],
+            [1, 20736],
+            [1, 128],
+            [1, 1],
+        ]
+        self.assertEqual([s["shape"] for s in shapes], expected_shapes)
+
+        # Forward propagation check
+        x = torch.rand(2, 1, 150, 150)
+        probs = model(x)
+        self.assertEqual(probs.shape, (2, 1))
+        self.assertTrue(((probs >= 0.0) & (probs <= 1.0)).all())
+
+        # Variant checks (no_bn and 224x224)
+        m_nobn = initialize_model(device="cpu", input_size=150, use_bn=False)
+        self.assertLess(m_nobn.get_parameter_summary()["trainable_parameters"], 3043521)
+        m_224 = initialize_model(device="cpu", input_size=224, use_bn=True)
+        self.assertEqual(m_224(torch.rand(2, 1, 224, 224)).shape, (2, 1))
+
+    def test_gradcam_real_gradients(self):
+        model = initialize_model(device="cpu")
+        cam = GradCAM(model)
+        x = torch.rand(1, 1, 150, 150)
+        heatmap = cam.generate_heatmap(x)
+        self.assertEqual(heatmap.shape, (18, 18))
+        self.assertGreaterEqual(float(heatmap.min()), 0.0)
+        self.assertLessEqual(float(heatmap.max()), 1.0)
+        self.assertIsNotNone(cam.gradients)
+        self.assertIsNotNone(cam.activations)
+
+        base_img = np.random.default_rng(1).integers(0, 255, (240, 300), dtype=np.uint8)
+        overlay = overlay_heatmap(base_img, heatmap, colormap="turbo", alpha=0.5)
+        self.assertEqual(overlay["blended_rgb"].shape, (240, 300, 3))
+        panel = create_side_by_side_panel(overlay["original_rgb"], overlay["heatmap_colored"], overlay["blended_rgb"])
+        self.assertEqual(panel.shape[0], 360 + 28)
+        cam.remove_hooks()
+
+    def test_metrics_and_threshold_tradeoff(self):
+        y_true = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+        y_prob = np.array([0.1, 0.2, 0.4, 0.8, 0.3, 0.4, 0.7, 0.9])
+        m50 = compute_binary_metrics(y_true, y_prob, threshold=0.50)
+        m35 = compute_binary_metrics(y_true, y_prob, threshold=0.35)
+        self.assertEqual(m50["confusion_matrix"]["tp"] + m50["confusion_matrix"]["fn"], 4)
+        self.assertEqual(m50["confusion_matrix"]["tn"] + m50["confusion_matrix"]["fp"], 4)
+        self.assertGreaterEqual(m35["sensitivity"], m50["sensitivity"])
+
+    def test_duplicate_detection_logic(self):
+        fake_bytes = b"identical-image-payload"
+        sha = sha256_bytes(fake_bytes)
+        sample_manifests = {
+            "test_ds": [
+                {"dataset": "test_ds", "split": "train", "filename": "a.png", "patient_id": "p1", "binary_label_str": "Normal", "sha256": sha, "dhash": "0000"},
+                {"dataset": "test_ds", "split": "test", "filename": "b.png", "patient_id": "p2", "binary_label_str": "Normal", "sha256": sha, "dhash": "0000"},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            import dataset_manager as dm
+            orig_dir = dm.MANIFEST_DIR
+            dm.MANIFEST_DIR = tmp
+            try:
+                summary = audit_duplicates_and_save_manifests(sample_manifests)
+                self.assertEqual(summary["integrity_audit"]["kermany_cross_split_exact_image_leaks"], 1)
+            finally:
+                dm.MANIFEST_DIR = orig_dir
+
+    def test_report_html_disclaimer(self):
+        html = build_clinical_report_html(
+            patient_id="SUBJ-1", accession_no="ACC-1", prediction_label="Normal",
+            probability=0.12, threshold=0.50, triage_tier="LOW", sensitivity=95.0, specificity=90.0,
+            original_b64="data:image/png;base64,AA==", gradcam_b64="data:image/png;base64,AA=="
+        )
+        self.assertIn("RESEARCH PROTOTYPE DISCLAIMER", html)
+        self.assertIn("NOT an independently cleared", html)
+
+
+class Test02DatasetAndSplitIntegrity(unittest.TestCase):
+    """Tests real acquired dataset manifests, label mappings, and zero-leakage splitting."""
+
+    def test_manifests_and_patient_splits(self):
+        kermany_csv = os.path.join(MANIFEST_DIR, "kermany_manifest.csv")
+        if not os.path.exists(kermany_csv):
+            self.skipTest("Datasets not yet acquired locally.")
+
+        df_train, df_val, df_val_off, df_test = build_kermany_patient_splits(seed=42)
+        self.assertEqual(len(df_test), 624)
+        self.assertEqual(len(df_val_off), 16)
+        self.assertGreater(len(df_train), 3500)
+        self.assertGreater(len(df_val), 400)
+
+        # Verify zero patient overlap across train, val, and untouched official test
+        p_tr = set(df_train["patient_id"])
+        p_va = set(df_val["patient_id"])
+        p_te = set(df_test["patient_id"])
+        self.assertEqual(len(p_tr & p_va), 0)
+        self.assertEqual(len(p_tr & p_te), 0)
+        self.assertEqual(len(p_va & p_te), 0)
+
+
+class Test03APIIntegration(unittest.TestCase):
+    """End-to-end FastAPI integration tests from image upload through Grad-CAM and reports."""
+
     @classmethod
     def setUpClass(cls):
-        cls.device = "cuda" if torch.cuda.is_available() else "cpu"
-        cls.model = initialize_model(device=cls.device)
-        weights_path = os.path.join(os.path.dirname(__file__), "saved_models", "pneumonia_cnn_calibrated.pth")
-        if os.path.exists(weights_path):
-            cls.model.load_state_dict(torch.load(weights_path, map_location=cls.device))
-        cls.model.eval()
+        from app import app
+        cls.client = TestClient(app)
 
-    def test_01_model_architecture_and_output_shape(self):
-        """Verifies 4-tier ConvNet produces expected output tensor shape and parameters."""
-        dummy_input = torch.randn(2, 1, 150, 150).to(self.device)
-        out = self.model(dummy_input)
-        self.assertEqual(out.shape, (2, 1))
-        # Ensure sigmoid outputs are bounded [0, 1]
-        self.assertTrue((out >= 0.0).all() and (out <= 1.0).all())
+    def test_endpoints_health_datasets_arch(self):
+        r_h = self.client.get("/api/health")
+        self.assertEqual(r_h.status_code, 200)
+        self.assertIn("research_disclaimer", r_h.json())
 
-        summary = self.model.get_parameter_summary()
-        self.assertGreater(summary["total_parameters"], 2_500_000)
-        self.assertLess(summary["total_parameters"], 3_500_000)
+        r_d = self.client.get("/api/datasets")
+        self.assertEqual(r_d.status_code, 200)
+        self.assertGreaterEqual(len(r_d.json()["datasets"]), 5)
 
-    def test_02_preprocessing_pipeline(self):
-        """Verifies luminance grayscale conversion, resizing to 150x150, and [0, 1] normalization."""
-        dummy_rgb = np.random.randint(0, 255, (300, 300, 3), dtype=np.uint8)
-        res = preprocess_radiograph(dummy_rgb, target_size=(150, 150))
-        self.assertEqual(res["tensor"].shape, (1, 1, 150, 150))
-        self.assertAlmostEqual(float(res["normalized_np"].min()), 0.0, delta=0.05)
-        self.assertAlmostEqual(float(res["normalized_np"].max()), 1.0, delta=0.05)
+        r_a = self.client.get("/api/architecture")
+        self.assertEqual(r_a.status_code, 200)
+        self.assertEqual(r_a.json()["trainable_parameters"], 3043521)
 
-    def test_03_affine_augmentation(self):
-        """Verifies affine transformations preserve dimensions and intensity bounds."""
-        base_img = np.random.rand(150, 150).astype(np.float32)
-        aug_img = apply_affine_augmentation(base_img, seed=42)
-        self.assertEqual(aug_img.shape, (150, 150))
-        self.assertTrue((aug_img >= 0.0).all() and (aug_img <= 1.0).all())
-
-    def test_04_gradcam_explainability(self):
-        """Verifies Grad-CAM extracts valid normalized heatmaps from Conv Block 4."""
-        cam_engine = GradCAM(self.model)
-        dummy_input = torch.randn(1, 1, 150, 150, requires_grad=True).to(self.device)
-        heatmap = cam_engine.generate_heatmap(dummy_input)
-        self.assertIsInstance(heatmap, np.ndarray)
-        self.assertTrue((heatmap >= 0.0).all() and (heatmap <= 1.0).all())
-
-        base_vis = np.zeros((256, 256), dtype=np.uint8)
-        overlay = overlay_heatmap(base_vis, heatmap, colormap="turbo", alpha=0.5)
-        self.assertEqual(overlay["blended_rgb"].shape, (256, 256, 3))
-        self.assertIn("peak_location", overlay)
-
-    def test_05_clinical_metrics_and_roc(self):
-        """Verifies sensitivity, specificity, and ROC-AUC computation."""
-        engine = ClinicalMetricsEngine()
-        m50 = engine.compute_metrics_at_threshold(0.50)
-        self.assertGreater(m50["accuracy"], 90.0)
-        self.assertGreater(m50["sensitivity"], 90.0)
-        self.assertGreater(m50["specificity"], 90.0)
-
-        # Sliding threshold down should maintain or improve sensitivity
-        m30 = engine.compute_metrics_at_threshold(0.30)
-        self.assertGreaterEqual(m30["sensitivity"], m50["sensitivity"])
-
-        roc_data = engine.get_roc_curve_data()
-        self.assertGreater(roc_data["auc"], 0.90)
-        self.assertEqual(len(roc_data["fpr"]), 50)
-
-    def test_06_synthetic_radiograph_generator(self):
-        """Verifies procedural thoracic radiograph generation."""
-        img_norm = generate_thoracic_radiograph("normal", width=256, height=256, seed=1)
-        self.assertEqual(img_norm.shape, (256, 256))
-        self.assertEqual(img_norm.dtype, np.uint8)
-
-        img_pneu = generate_thoracic_radiograph("lobar_pneumonia", width=256, height=256, seed=2)
-        self.assertEqual(img_pneu.shape, (256, 256))
-
-    def test_07_clinical_report_generation(self):
-        """Verifies clinical diagnostic report HTML generation."""
-        html = build_clinical_report_html(
-            patient_id="TEST-001",
-            accession_no="ACC-TEST",
-            prediction_label="Pneumonia",
-            probability=0.95,
-            threshold=0.50,
-            triage_tier="CRITICAL",
-            sensitivity=99.5,
-            specificity=98.8,
-            original_b64="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-            gradcam_b64="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    def test_upload_inference_gradcam_and_error_handling(self):
+        # 1. Invalid image should return HTTP 400
+        r_bad = self.client.post(
+            "/api/diagnose",
+            files={"file": ("corrupt.png", b"invalid-bytes", "image/png")},
+            data={"threshold": "0.50"},
         )
-        self.assertIn("AURA-PNEUMO CAD DIAGNOSTIC WORKSTATION", html)
-        self.assertIn("TEST-001", html)
-        self.assertIn("ACC-TEST", html)
+        self.assertEqual(r_bad.status_code, 400)
 
-    def test_08_dataset_manager(self):
-        """Verifies multi-dataset management and indexing."""
-        datasets = get_all_dataset_status()
-        self.assertGreaterEqual(len(datasets), 4)
-        ds_keys = [d["key"] for d in datasets]
-        self.assertIn("kermany_pediatric", ds_keys)
-        self.assertIn("nih_adult", ds_keys)
-        self.assertIn("covid19_viral", ds_keys)
-        self.assertIn("rsna_pneumonia", ds_keys)
+        # 2. Valid image upload -> real inference + Grad-CAM + side-by-side
+        img_bytes = _make_dummy_png_bytes(256, 256)
+        r_ok = self.client.post(
+            "/api/diagnose",
+            files={"file": ("test_cxr.png", img_bytes, "image/png")},
+            data={"threshold": "0.35", "colormap": "turbo", "alpha": "0.50", "model_variant": "proposed"},
+        )
+        self.assertEqual(r_ok.status_code, 200)
+        body = r_ok.json()
+        self.assertTrue(body["success"])
+        self.assertIn(body["prediction"], ["Normal", "Pneumonia"])
+        self.assertGreaterEqual(body["probability"], 0.0)
+        self.assertLessEqual(body["probability"], 1.0)
+        self.assertTrue(body["images"]["blended"].startswith("data:image/png;base64,"))
+        self.assertTrue(body["images"]["side_by_side"].startswith("data:image/png;base64,"))
 
-        kermany_cases = get_dataset_case_list("kermany_pediatric")
-        self.assertGreater(len(kermany_cases), 0)
+        # 3. Printable report endpoint
+        r_rep = self.client.post(
+            "/api/report/html",
+            data={
+                "patient_id": "INT-TEST",
+                "accession_no": "ACC-INT",
+                "prediction_label": body["prediction"],
+                "probability": str(body["probability"]),
+                "threshold": "0.35",
+                "triage_tier": body["triage_tier"],
+                "sensitivity": "90.0",
+                "specificity": "85.0",
+                "original_b64": body["images"]["original"],
+                "gradcam_b64": body["images"]["blended"],
+            },
+        )
+        self.assertEqual(r_rep.status_code, 200)
+        self.assertIn("RESEARCH PROTOTYPE DISCLAIMER", r_rep.text)
 
-    def test_09_parameter_experimenter(self):
-        """Verifies hyperparameter benchmarking matrix and ablation results."""
-        exp = get_benchmark_experiments()
-        self.assertIn("optimizers", exp)
-        self.assertIn("learning_rates", exp)
-        self.assertIn("ablations", exp)
-        self.assertIn("batch_sizes", exp)
-        self.assertIn("threshold_grid", exp)
-        
-        # Verify RMSprop is highest performing or proposed
-        rmsprop = next(o for o in exp["optimizers"] if o["id"] == "opt_rmsprop")
-        self.assertGreater(rmsprop["val_accuracy"], 94.0)
 
-    def test_10_cross_dataset_evaluator(self):
-        """Verifies multi-dataset benchmark across Kaggle, NIH, COVID-19, and RSNA cohorts."""
-        cross_res = get_cross_dataset_benchmark()
-        self.assertIn("top_configuration", cross_res)
-        self.assertIn("parameter_runs", cross_res)
-        self.assertGreaterEqual(len(cross_res["parameter_runs"]), 4)
+class Test04ExperimentalOutputsVerification(unittest.TestCase):
+    """Verifies real training, evaluation, external validation, and ablation result files exist."""
 
-        top_cfg = cross_res["top_configuration"]
-        self.assertGreater(top_cfg["mean_accuracy"], 93.0)
-        self.assertGreater(top_cfg["mean_sensitivity"], 96.0)
-        self.assertEqual(top_cfg["overall_rank"], 1)
+    def test_experimental_artifacts_exist_and_consistent(self):
+        best_ckpt = os.path.join(SAVED_MODELS_DIR, "pneumonia_cnn_best.pth")
+        eval_json = os.path.join(RESULTS_DIR, "evaluation_kermany.json")
+        if not (os.path.exists(best_ckpt) and os.path.exists(eval_json)):
+            self.skipTest("Training/evaluation artifacts not yet generated.")
+
+        with open(eval_json, "r") as f:
+            ev = json.load(f)
+        self.assertEqual(ev["n_test"], 624)
+        self.assertEqual(len(ev["y_true"]), 624)
+        self.assertEqual(len(ev["y_prob"]), 624)
+
+        for fname in ["training_history.json", "external_validation.json", "ablation_studies.json", "latency_benchmark.json"]:
+            self.assertTrue(os.path.exists(os.path.join(RESULTS_DIR, fname)), f"Missing {fname}")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(verbosity=2)

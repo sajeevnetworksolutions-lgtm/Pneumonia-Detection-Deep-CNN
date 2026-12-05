@@ -1,6 +1,16 @@
-PROJECT FOLDER: Project_01_Pneumonia_Detection
-DISSERTATION TITLE: Automated Pneumonia Detection from Chest Radiographs Using Deep CNNs with Batch-Normalized Spatial Regularization
-DOCUMENT TYPE: M.Tech Dissertation Synopsis (IEEE / ACM Standard)
+PROJECT: Automated Pneumonia Detection from Chest Radiographs Using Deep CNNs with Batch-Normalized Spatial Regularization
+WORKSTATION: AURA-PNEUMO CAD Workstation (PyTorch 2.x + FastAPI + Conv Block 4 Grad-CAM)
 REPOSITORY: https://github.com/sajeevnetworksolutions-lgtm/Pneumonia-Detection-Deep-CNN.git
-FILES INCLUDED: MTech_Synopsis_01_Pneumonia_Detection.pdf, Architecture_Diagram.png, AURA-PNEUMO CAD Workstation Codebase
-STATUS: Complete Verified Publication-Grade Implementation (Passes all 7 Unit Tests)
+PRIMARY MODEL ARCHITECTURE: 4-Tier Regularized CNN (150x150x1 -> 32 -> 64 -> 128 -> 256 -> Dense(128) -> Sigmoid; 3,043,521 trainable parameters)
+ACQUIRED PUBLIC DATASETS (Zero Fabricated Data):
+  - Kermany Pediatric Chest X-Ray (5,856 images: train=5,216, val=16, test=624)
+  - NIH ChestX-ray14 Subset (3,009 images: Pneumonia=39, No Finding=1,536, Other Pathology=1,434)
+  - IEEE8023 COVID-19 & Multi-Pathogen (697 frontal CXRs; 253 lateral/CT/unknown excluded)
+  - RSNA Pneumonia Detection Challenge Stage 2 Sample (600 DICOM radiographs across 3 target groups)
+  - CheXpert Official Validation Frontal Split (202 frontal CXRs; 32 lateral excluded)
+  - MIMIC-CXR v2.0 (Documented as restricted under PhysioNet Credentialed Health Data License 1.5.0)
+EXPERIMENTAL SUMMARY (Seed=42, Untouched Kermany Test n=624):
+  - Primary Proposed (150x150): Test Acc=83.97% (@0.50), Sens=96.92%, Spec=62.39%, F1=88.32%, ROC-AUC=0.9332 | @0.35 Sens=97.69%
+  - Ablation Res 224 (224x224, 6.81M params): Test Acc=90.38% (@0.50), Sens=94.62%, Spec=83.33%, F1=92.48%, ROC-AUC=0.9504
+  - Ablation Low Dropout (0.10-0.20): Test Acc=87.34% (@0.50), F1=90.58%, ROC-AUC=0.9497
+VERIFICATION STATUS: Passes all 11 automated tests in test_suite.py + live FastAPI/Grad-CAM endpoint checks. Research prototype only; not an independently validated medical diagnostic device.

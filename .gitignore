@@ -28,9 +28,20 @@ wheels/
 .coverage
 htmlcov/
 
-# Large full dataset archives
+# Large raw datasets & caches (acquired locally via dataset_manager.py)
 *.zip
-data/kermany_kaggle_full/
+data/
+data/_cache/
+
+# Resumable optimizer states & secondary ablation checkpoints (primary best checkpoint kept)
+saved_models/*/
+
+# Credentials & secrets
+.env
+*.key
+*.pem
+kaggle.json
+.kaggle/
 
 # IDE & OS
 .vscode/

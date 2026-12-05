@@ -1,21 +1,26 @@
 """
-Data Preprocessing & Augmentation Engine
+Data Preprocessing, Augmentation & PyTorch Dataset Engine
 Implements Section 7 of the M.Tech Dissertation Synopsis:
-- Luminance-preserving Grayscale Conversion: I_gray = 0.299*R + 0.587*G + 0.114*B
-- Bicubic Spatial Rescaling to 150 x 150 x 1
+- ITU-R BT.601 Luminance Grayscale Conversion: I_gray = 0.299*R + 0.587*G + 0.114*B
+- Bicubic Spatial Rescaling to 150 x 150 x 1 (or 224 x 224 x 1 for ablation)
 - Floating-point Min-Max Normalization: X_hat = I / 255.0 in [0.0, 1.0]
-- Affine Geometric Data Augmentation:
+- Affine Geometric Data Augmentation (Training split only):
     * Random Rotation: theta in [-20 deg, +20 deg]
-    * Random Zoom & Shear: scale in [0.8, 1.2]
+    * Random Scaling (Zoom): scale in [0.8, 1.2]
     * Width & Height Shift: dx, dy in [-10%, +10%]
     * Horizontal Flip: 50% probability
 """
 
+import hashlib
 import io
+import os
+from typing import List, Optional, Tuple
+
 import cv2
 import numpy as np
 from PIL import Image
 import torch
+from torch.utils.data import Dataset
 
 
 def rgb_to_clinical_grayscale(image_rgb: np.ndarray) -> np.ndarray:
@@ -25,107 +30,154 @@ def rgb_to_clinical_grayscale(image_rgb: np.ndarray) -> np.ndarray:
     """
     if len(image_rgb.shape) == 2:
         return image_rgb.astype(np.float32)
-    
-    # Formula explicit implementation
+
     r = image_rgb[:, :, 0].astype(np.float32)
     g = image_rgb[:, :, 1].astype(np.float32)
     b = image_rgb[:, :, 2].astype(np.float32)
-    gray = 0.299 * r + 0.587 * g + 0.114 * b
-    return gray
+    return 0.299 * r + 0.587 * g + 0.114 * b
 
 
-def preprocess_radiograph(image_bytes_or_arr, target_size=(150, 150)) -> dict:
-    """
-    Standardizes raw heterogeneous radiographs:
-    1. Ingests bytes, PIL Image, or numpy array.
-    2. Converts to standard grayscale luminance array.
-    3. Performs bicubic spatial resizing to 150 x 150.
-    4. Normalizes pixel intensities to floating-point range [0.0, 1.0].
-    
-    Returns:
-        dict: {
-            'tensor': torch.Tensor of shape (1, 1, 150, 150),
-            'normalized_np': np.ndarray (150, 150) in [0, 1],
-            'display_np': np.ndarray (H, W) uint8 for visualization,
-            'original_shape': tuple
-        }
-    """
-    if isinstance(image_bytes_or_arr, (bytes, bytearray)):
-        pil_img = Image.open(io.BytesIO(image_bytes_or_arr)).convert("RGB")
-        raw_np = np.array(pil_img)
-    elif isinstance(image_bytes_or_arr, Image.Image):
-        raw_np = np.array(image_bytes_or_arr.convert("RGB"))
-    elif isinstance(image_bytes_or_arr, np.ndarray):
-        if len(image_bytes_or_arr.shape) == 2:
-            raw_np = np.stack([image_bytes_or_arr]*3, axis=-1)
+def load_image_grayscale(path_or_bytes) -> Tuple[np.ndarray, Tuple[int, int]]:
+    """Loads an image from path, bytes, PIL Image, or ndarray into float32 grayscale [0, 255]."""
+    if isinstance(path_or_bytes, str):
+        with Image.open(path_or_bytes) as pil_img:
+            raw_np = np.array(pil_img.convert("RGB"))
+    elif isinstance(path_or_bytes, (bytes, bytearray)):
+        with Image.open(io.BytesIO(path_or_bytes)) as pil_img:
+            raw_np = np.array(pil_img.convert("RGB"))
+    elif isinstance(path_or_bytes, Image.Image):
+        raw_np = np.array(path_or_bytes.convert("RGB"))
+    elif isinstance(path_or_bytes, np.ndarray):
+        if len(path_or_bytes.shape) == 2:
+            raw_np = np.stack([path_or_bytes] * 3, axis=-1)
+        elif path_or_bytes.shape[2] == 4:
+            raw_np = path_or_bytes[:, :, :3]
         else:
-            raw_np = image_bytes_or_arr
+            raw_np = path_or_bytes
     else:
-        raise ValueError(f"Unsupported image input type: {type(image_bytes_or_arr)}")
+        raise ValueError(f"Unsupported image input type: {type(path_or_bytes)}")
 
     orig_h, orig_w = raw_np.shape[:2]
-
-    # Step 1: Grayscale Luminance conversion
     gray_full = rgb_to_clinical_grayscale(raw_np)
+    return gray_full, (orig_h, orig_w)
 
-    # Step 2: Bicubic Rescaling to target_size (150, 150)
+
+def preprocess_radiograph(image_input, target_size: Tuple[int, int] = (150, 150)) -> dict:
+    """
+    Standardizes raw heterogeneous radiographs:
+    1. Converts to ITU-R BT.601 grayscale luminance array.
+    2. Performs bicubic spatial resizing to target_size (default 150 x 150).
+    3. Clips overshoot and normalizes pixel intensities to [0.0, 1.0].
+
+    Returns:
+        dict with 'tensor' (1, 1, H, W), 'normalized_np' (H, W),
+        'display_np' uint8 (orig_H, orig_W), and 'original_shape'.
+    """
+    gray_full, (orig_h, orig_w) = load_image_grayscale(image_input)
+
+    # Bicubic spatial rescaling (clipped to [0, 255] to avoid bicubic ringing overshoot)
     resized_gray = cv2.resize(gray_full, target_size, interpolation=cv2.INTER_CUBIC)
+    resized_gray = np.clip(resized_gray, 0.0, 255.0)
 
-    # Step 3: Intensity Normalization to [0.0, 1.0]
-    normalized_img = np.clip(resized_gray / 255.0, 0.0, 1.0).astype(np.float32)
+    # Min-max normalization to [0.0, 1.0]
+    normalized_img = (resized_gray / 255.0).astype(np.float32)
 
-    # Create PyTorch tensor: (Batch=1, Channels=1, Height=150, Width=150)
     tensor = torch.from_numpy(normalized_img).unsqueeze(0).unsqueeze(0)
-
-    # 8-bit display image for UI canvas
     display_img = np.clip(gray_full, 0, 255).astype(np.uint8)
 
     return {
         "tensor": tensor,
         "normalized_np": normalized_img,
         "display_np": display_img,
-        "original_shape": (orig_h, orig_w)
+        "original_shape": (orig_h, orig_w),
     }
 
 
-def apply_affine_augmentation(img_150: np.ndarray, seed: int = None) -> np.ndarray:
+def apply_affine_augmentation(img_norm: np.ndarray, rng: Optional[np.random.Generator] = None, seed: Optional[int] = None) -> np.ndarray:
     """
-    Applies composite affine geometric transformations per Section 7.B:
-    - Random Rotation: [-20 deg, +20 deg]
-    - Random Zoom & Shear: [0.8, 1.2]
-    - Coordinate Translation: [-10%, +10%]
+    Applies composite affine geometric transformations per Section 7.B & Objective 2:
     - Horizontal Flip: 50% probability
+    - Random Rotation: [-20 deg, +20 deg]
+    - Random Scaling (Zoom): [0.8, 1.2]
+    - Width & Height Shift: [-10%, +10%]
     """
-    rng = np.random.default_rng(seed)
-    h, w = img_150.shape[:2]
-    
-    # 1. Horizontal Reflection (Bilateral invariance)
+    if rng is None:
+        rng = np.random.default_rng(seed)
+    h, w = img_norm.shape[:2]
+
+    out = img_norm
     if rng.random() > 0.5:
-        img_150 = cv2.flip(img_150, 1)
+        out = cv2.flip(out, 1)
 
-    # 2. Random Rotation [-20, +20 deg]
-    angle = rng.uniform(-20.0, 20.0)
-    
-    # 3. Random Zoom [0.8, 1.2]
-    scale = rng.uniform(0.8, 1.2)
-    
-    # 4. Translations [-10%, +10%]
-    dx = rng.uniform(-0.10 * w, 0.10 * w)
-    dy = rng.uniform(-0.10 * h, 0.10 * h)
+    angle = float(rng.uniform(-20.0, 20.0))
+    scale = float(rng.uniform(0.8, 1.2))
+    dx = float(rng.uniform(-0.10 * w, 0.10 * w))
+    dy = float(rng.uniform(-0.10 * h, 0.10 * h))
 
-    # Construct Affine Matrix
     center = (w / 2.0, h / 2.0)
     rot_mat = cv2.getRotationMatrix2D(center, angle, scale)
     rot_mat[0, 2] += dx
     rot_mat[1, 2] += dy
 
-    # Apply warp with reflection/edge padding
     augmented = cv2.warpAffine(
-        img_150,
+        out,
         rot_mat,
         (w, h),
         flags=cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REFLECT_101
+        borderMode=cv2.BORDER_REFLECT_101,
     )
-    
-    return np.clip(augmented, 0.0, 1.0)
+    return np.clip(augmented, 0.0, 1.0).astype(np.float32)
+
+
+class CXRDataset(Dataset):
+    """
+    Memory-cached PyTorch Dataset for Chest Radiographs.
+    Loads and bicubic-resizes images once into uint8 arrays (or float32 normalized),
+    applying affine augmentation strictly when `augment=True` (training split only).
+    """
+
+    def __init__(
+        self,
+        image_paths: List[str],
+        labels: List[int],
+        target_size: Tuple[int, int] = (150, 150),
+        augment: bool = False,
+        seed: int = 42,
+        cache_dir: Optional[str] = None,
+    ):
+        assert len(image_paths) == len(labels)
+        self.image_paths = list(image_paths)
+        self.labels = np.array(labels, dtype=np.float32)
+        self.target_size = target_size
+        self.augment = augment
+        self.rng = np.random.default_rng(seed)
+
+        cache_file = None
+        if cache_dir and len(self.image_paths) > 50:
+            os.makedirs(cache_dir, exist_ok=True)
+            key_str = f"{target_size[0]}x{target_size[1]}|" + "|".join(self.image_paths)
+            cache_hash = hashlib.md5(key_str.encode("utf-8")).hexdigest()[:16]
+            cache_file = os.path.join(cache_dir, f"resized_{target_size[0]}x{target_size[1]}_{len(self.image_paths)}_{cache_hash}.npy")
+
+        if cache_file and os.path.exists(cache_file):
+            self.images_uint8 = np.load(cache_file)
+        else:
+            cached = []
+            for p in self.image_paths:
+                gray_full, _ = load_image_grayscale(p)
+                resized = cv2.resize(gray_full, target_size, interpolation=cv2.INTER_CUBIC)
+                cached.append(np.clip(resized, 0, 255).astype(np.uint8))
+            self.images_uint8 = np.stack(cached, axis=0) if cached else np.zeros((0, *target_size), dtype=np.uint8)
+            if cache_file and len(cached) > 0:
+                np.save(cache_file, self.images_uint8)
+
+    def __len__(self) -> int:
+        return len(self.labels)
+
+    def __getitem__(self, idx: int):
+        img = self.images_uint8[idx].astype(np.float32) / 255.0
+        if self.augment:
+            img = apply_affine_augmentation(img, rng=self.rng)
+        tensor = torch.from_numpy(img).unsqueeze(0)  # (1, H, W)
+        label = torch.tensor([self.labels[idx]], dtype=torch.float32)
+        return tensor, label

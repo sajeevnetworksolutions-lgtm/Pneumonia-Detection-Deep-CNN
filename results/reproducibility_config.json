@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-12-05",
+  "python_version": "3.11.2",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "cpu_count": 8,
+  "pytorch_version": "2.12.0+cpu",
+  "cuda_available": false,
+  "numpy_version": "1.26.4",
+  "pandas_version": "2.2.2",
+  "opencv_version": "4.9.0",
+  "sklearn_version": "1.9.1",
+  "pydicom_version": "3.0.2",
+  "seed": 42,
+  "architecture": {
+    "input_shape": [
+      1,
+      150,
+      150
+    ],
+    "conv_filters": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "kernel_size": 3,
+    "stride": 1,
+    "padding": 1,
+    "pool": "MaxPool2d(2,2)",
+    "spatial_dropout": [
+      0.2,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "dense_units": 128,
+    "dense_dropout": 0.4,
+    "output": "Sigmoid(1)",
+    "trainable_parameters": 3043521
+  },
+  "training_hyperparameters": {
+    "loss": "BCELoss (inverse-frequency class weighted)",
+    "optimizer": "RMSprop",
+    "lr": 0.001,
+    "alpha_rho": 0.9,
+    "eps": 1e-07,
+    "scheduler": "ReduceLROnPlateau(factor=0.5, patience=2)",
+    "batch_size": 32,
+    "epochs": 12,
+    "augmentation": {
+      "hflip_p": 0.5,
+      "rotation_deg": [
+        -20,
+        20
+      ],
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "translation_frac": [
+        -0.1,
+        0.1
+      ]
+    },
+    "thresholds": {
+      "default": 0.5,
+      "triage": 0.35
+    }
+  }
+}

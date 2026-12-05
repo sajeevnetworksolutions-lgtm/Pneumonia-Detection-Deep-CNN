@@ -1,63 +1,52 @@
 """
-Kaggle Full Dataset Downloader & Importer
-Automates ingestion of the complete 5,863 pediatric chest radiograph dataset:
-Source: paultimothymooney/chest-xray-pneumonia (1.15 GB)
+Optional Kaggle & Restricted Dataset Acquisition Instructions / Importer
+========================================================================
+Supports downloading full Kaggle datasets when the user provides valid
+credentials via `~/.kaggle/kaggle.json` or environment variables
+(`KAGGLE_USERNAME`, `KAGGLE_KEY`) without hardcoding any secrets.
 
-Modes of operation:
-1. Auto-detects local archive in ~/Downloads (chest-xray-pneumonia.zip)
-2. Uses Kaggle CLI API (if kaggle.json is present)
-3. Direct batch mirror ingestion
+Also documents manual/credentialed acquisition steps for MIMIC-CXR and CheXpert.
 """
 
 import os
-import sys
+import subprocess
 import zipfile
-import shutil
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data", "kermany_kaggle_full")
-USER_DOWNLOADS = os.path.join(os.path.expanduser("~"), "Downloads")
-POTENTIAL_ZIP = os.path.join(USER_DOWNLOADS, "chest-xray-pneumonia.zip")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 
-def ingest_kaggle_dataset():
-    print("=" * 70)
-    print("  Kaggle Chest X-Ray Pneumonia Dataset Ingestion Utility")
-    print("  Dataset: paultimothymooney/chest-xray-pneumonia (5,863 Images)")
-    print("=" * 70)
-
-    os.makedirs(DATA_DIR, exist_ok=True)
-
-    # Check 1: Local ZIP in Downloads
-    if os.path.exists(POTENTIAL_ZIP):
-        print(f"Found local dataset archive: {POTENTIAL_ZIP}")
-        print("Extracting full dataset to:", DATA_DIR)
-        with zipfile.ZipFile(POTENTIAL_ZIP, "r") as z:
-            z.extractall(DATA_DIR)
-        print("✓ Extraction complete! Full 5,863 CXR cohort ready.")
-        return True
-
-    # Check 2: Check if Kaggle CLI is installed & configured
+def download_kaggle_dataset(slug: str, target_subdir: str) -> bool:
+    dest = os.path.join(DATA_DIR, target_subdir)
+    os.makedirs(dest, exist_ok=True)
     kaggle_json = os.path.join(os.path.expanduser("~"), ".kaggle", "kaggle.json")
-    if os.path.exists(kaggle_json):
-        print(f"Detected Kaggle credentials at: {kaggle_json}")
-        print("Executing: kaggle datasets download -d paultimothymooney/chest-xray-pneumonia ...")
-        res = os.system(f"kaggle datasets download -d paultimothymooney/chest-xray-pneumonia -p \"{DATA_DIR}\" --unzip")
-        if res == 0:
-            print("✓ Successfully downloaded and unzipped Kaggle dataset!")
-            return True
-        else:
-            print("Kaggle command exited with error code:", res)
+    has_env = bool(os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"))
+    if not os.path.exists(kaggle_json) and not has_env:
+        print(f"[Kaggle Skipped] No credentials found for '{slug}'.")
+        print("Place kaggle.json in ~/.kaggle/kaggle.json or set KAGGLE_USERNAME/KAGGLE_KEY.")
+        return False
 
-    print("\n[NOTE] Kaggle API token (~/.kaggle/kaggle.json) or local ZIP not found.")
-    print("To ingest the complete 1.15 GB dataset:")
-    print("1. Download 'chest-xray-pneumonia.zip' from https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia")
-    print("2. Save it to your Downloads folder, or place kaggle.json into C:\\Users\\91990\\.kaggle\\")
-    print("3. Re-run this script: python download_kaggle_full.py")
-    print("-" * 70)
-    print("Meanwhile, authentic real clinical CXRs from the test set are already available in data/")
-    return False
+    cmd = ["kaggle", "datasets", "download", "-d", slug, "-p", dest, "--unzip"]
+    print("Running:", " ".join(cmd))
+    res = subprocess.run(cmd, check=False)
+    return res.returncode == 0
+
+
+def print_restricted_dataset_instructions():
+    print("\n=== Restricted / Credentialed Datasets Acquisition Guide ===")
+    print("1. MIMIC-CXR v2.0 (PhysioNet):")
+    print("   - Complete CITI Data or Specimens Only Research training.")
+    print("   - Apply for credentialed access at https://physionet.org/content/mimic-cxr/2.0.0/")
+    print("   - Sign the PhysioNet Credentialed Health Data Use Agreement (DUA).")
+    print("2. CheXpert v1.0 Full Training Set:")
+    print("   - Register at https://stanfordaimi.azurewebsites.net/datasets/8cbd9ed4-2eb9-4565-affc-111cf4f7ebe2")
+    print("   - Note: The official 234-image CheXpert validation split is acquired automatically via dataset_manager.py.")
+    print("3. Kaggle COVID-19 Radiography Database (Rahman et al.):")
+    print("   - Slug: tawsifurrahman/covid19-radiography-database (requires Kaggle API credentials).")
+    print("   - Note: IEEE8023 frontal CXRs are acquired automatically via dataset_manager.py.")
 
 
 if __name__ == "__main__":
-    ingest_kaggle_dataset()
+    print_restricted_dataset_instructions()
+    download_kaggle_dataset("paultimothymooney/chest-xray-pneumonia", "kermany_kaggle_cli")
+    download_kaggle_dataset("tawsifurrahman/covid19-radiography-database", "covid19_kaggle_cli")
