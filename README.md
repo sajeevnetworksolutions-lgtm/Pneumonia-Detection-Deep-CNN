@@ -80,7 +80,13 @@ Full breakdown in `results/external_validation_table.csv` and `results/external_
 2. Within Kermany `Normal`, `test` contains **`70.5%` `NORMAL2-*` (`165/234`)** versus `55.5%` in `train`. Mean predicted probability on `NORMAL2-*` test scans rises to `0.4392` (`56.36%` specificity @ `0.50`) versus `0.2952` (`76.81%` specificity) on `IM-*`.
 3. Per strict anti-leakage rules, decision thresholds (`0.50` and `0.35`) were **never** tuned on the test set (`tau=0.85` on post-hoc sweep reaches `87.66%` test accuracy).
 
-See [DISCREPANCY_REGISTER.md](DISCREPANCY_REGISTER.md) and [TECHNICAL_IMPLEMENTATION_REPORT.md](TECHNICAL_IMPLEMENTATION_REPORT.md) for full details.
+See detailed companion reports:
+- [FINAL_RESULTS.md](FINAL_RESULTS.md) — Executive experimental summary & `NORMAL2-*` vs `IM-*` diagnostic gap analysis
+- [MODEL_COMPARISON.md](MODEL_COMPARISON.md) — Consolidated 6-model comparison (`proposed`, ablations, and `multidataset`)
+- [ABLATION_RESULTS.md](ABLATION_RESULTS.md) — Detailed 5-model ablation analysis on `n=624` untouched Kermany Test
+- [CROSS_DATASET_RESULTS.md](CROSS_DATASET_RESULTS.md) — External validation across NIH, IEEE8023 COVID-19, RSNA, CheXpert & `multidataset`
+- [DISCREPANCY_REGISTER.md](DISCREPANCY_REGISTER.md) — Research paper claims vs. empirical reality & repository audit log
+- [TECHNICAL_IMPLEMENTATION_REPORT.md](TECHNICAL_IMPLEMENTATION_REPORT.md) — Technical architecture, audit & verification summary
 
 ---
 

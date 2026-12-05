@@ -205,5 +205,54 @@
         "support": 564.0
       }
     }
-  }
+  },
+  "kermany_official_test_at_0_35": {
+    "threshold": 0.35,
+    "n_samples": 624,
+    "n_positive": 390,
+    "n_negative": 234,
+    "accuracy": 84.13,
+    "precision": 80.12,
+    "sensitivity": 99.23,
+    "specificity": 58.97,
+    "f1_score": 88.66,
+    "fpr": 41.03,
+    "fnr": 0.77,
+    "roc_auc": 0.9318,
+    "pr_auc": 0.932,
+    "confusion_matrix": {
+      "tp": 387,
+      "fp": 96,
+      "tn": 138,
+      "fn": 3
+    },
+    "classification_report": {
+      "Normal (0)": {
+        "precision": 0.9787234042553191,
+        "recall": 0.5897435897435898,
+        "f1-score": 0.736,
+        "support": 234.0
+      },
+      "Pneumonia (1)": {
+        "precision": 0.8012422360248447,
+        "recall": 0.9923076923076923,
+        "f1-score": 0.8865979381443299,
+        "support": 390.0
+      },
+      "accuracy": 0.8413461538461539,
+      "macro avg": {
+        "precision": 0.8899828201400819,
+        "recall": 0.7910256410256411,
+        "f1-score": 0.8112989690721649,
+        "support": 624.0
+      },
+      "weighted avg": {
+        "precision": 0.8677976741112726,
+        "recall": 0.8413461538461539,
+        "f1-score": 0.8301237113402061,
+        "support": 624.0
+      }
+    }
+  },
+  "inference_latency_ms": 10.374
 }
