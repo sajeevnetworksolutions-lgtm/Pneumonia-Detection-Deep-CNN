@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="static/img/logo.png" alt="AURA-PNEUMO CAD Logo" width="128" />
+</p>
+
 # Automated Pneumonia Detection from Chest Radiographs Using Deep CNNs with Batch-Normalized Spatial Regularization
 
 > **Medical & Research Disclaimer:** This software is a **research prototype and educational CAD workstation**, NOT an FDA/CE-cleared or independently validated clinical diagnostic device. Predictions, saliency heatmaps, and triage labels must never be used to guide patient diagnosis or treatment without review by a qualified radiologist or physician.
