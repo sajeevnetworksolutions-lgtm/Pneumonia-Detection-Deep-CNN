@@ -1,0 +1,83 @@
+{
+  "exp_name": "densenet121_tl",
+  "spec": {
+    "family": "Pretrained DenseNet121",
+    "arch": "densenet121",
+    "pretrained": true,
+    "input_size": 224,
+    "augment_mode": "domgen",
+    "loss_type": "ls_bce",
+    "gamma": 0.0,
+    "label_smoothing": 0.05,
+    "optimizer": "adamw",
+    "lr": 0.0003,
+    "scheduler": "cosine",
+    "epochs": 5,
+    "warmup_epochs": 1,
+    "freeze_early_densenet": true,
+    "description": "ImageNet Pretrained DenseNet121 (denseblock4+norm5+head) + Domain-Gen CXR Augs + LS"
+  },
+  "total_parameters": 6954881,
+  "trainable_parameters": 2161153,
+  "seed": 42,
+  "epochs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "train_loss": [
+    0.544,
+    0.2743,
+    0.2332,
+    0.2195,
+    0.2163
+  ],
+  "val_loss": [
+    0.3491,
+    0.2509,
+    0.208,
+    0.2274,
+    0.2325
+  ],
+  "train_acc": [
+    73.92,
+    91.98,
+    94.1,
+    95.38,
+    95.31
+  ],
+  "val_acc": [
+    86.01,
+    93.18,
+    95.84,
+    94.45,
+    93.18
+  ],
+  "val_roc_auc": [
+    0.9717,
+    0.9906,
+    0.9939,
+    0.993,
+    0.9941
+  ],
+  "learning_rate": [
+    0.0014999999999999998,
+    0.0003,
+    0.00025753048327204934,
+    0.00015499999999999995,
+    5.2469516727950605e-05
+  ],
+  "epoch_duration_sec": [
+    87547.66,
+    1157.36,
+    983.93,
+    822.92,
+    687.95
+  ],
+  "best_epoch": 3,
+  "best_val_loss": 0.208,
+  "best_val_auc": 0.9939,
+  "total_training_duration_sec": 91200.62
+}

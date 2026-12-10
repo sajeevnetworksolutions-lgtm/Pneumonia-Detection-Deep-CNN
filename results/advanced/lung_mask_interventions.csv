@@ -1,0 +1,5 @@
+Intervention,Acc_050,Sens_050,Spec_050,F1_050,ROC_AUC,Mean_Prob
+Baseline Full Radiograph (150x150),83.97,96.92,62.39,88.32,0.9331,0.7373
+Outer-15% Border Zero-Masked (Center 70% Kept),67.79,95.13,22.22,78.69,0.7662,0.8427
+Central-60% Lung Box Zero-Masked (Only Border Kept),48.08,18.21,97.86,30.47,0.8387,0.1395
+CLAHE Contrast Standardized,83.65,87.69,76.92,87.02,0.9118,0.6062

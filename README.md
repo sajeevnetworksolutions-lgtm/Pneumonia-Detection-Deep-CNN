@@ -85,12 +85,26 @@ Full breakdown in `results/external_validation_table.csv` and `results/external_
 3. Per strict anti-leakage rules, decision thresholds (`0.50` and `0.35`) were **never** tuned on the test set (`tau=0.85` on post-hoc sweep reaches `87.66%` test accuracy).
 
 See detailed companion reports:
-- [FINAL_RESULTS.md](FINAL_RESULTS.md) — Executive experimental summary & `NORMAL2-*` vs `IM-*` diagnostic gap analysis
-- [MODEL_COMPARISON.md](MODEL_COMPARISON.md) — Consolidated 6-model comparison (`proposed`, ablations, and `multidataset`)
-- [ABLATION_RESULTS.md](ABLATION_RESULTS.md) — Detailed 5-model ablation analysis on `n=624` untouched Kermany Test
-- [CROSS_DATASET_RESULTS.md](CROSS_DATASET_RESULTS.md) — External validation across NIH, IEEE8023 COVID-19, RSNA, CheXpert & `multidataset`
+- [FINAL_RESEARCH_RESULTS.md](FINAL_RESEARCH_RESULTS.md) — Executive Cycle 2 research summary, best model selection & statistical tests
+- [ADVANCED_EXPERIMENTS.md](ADVANCED_EXPERIMENTS.md) — Targeted generalization & transfer learning experiment rationale and outcomes
+- [MODEL_ARCHITECTURE_COMPARISON.md](MODEL_ARCHITECTURE_COMPARISON.md) — 8-model scratch vs pretrained architecture comparison (`proposed`, `res_224`, `ResNet18`, `EfficientNet-B0`, `DenseNet121`)
+- [CALIBRATION_REPORT.md](CALIBRATION_REPORT.md) — ECE, Brier score, NLL, reliability diagrams & validation temperature scaling
+- [GENERALIZATION_ANALYSIS.md](GENERALIZATION_ANALYSIS.md) — Multi-cohort domain shifts, 95% bootstrap CIs, outer-border masking & shortcut caveats
+- [ROBUSTNESS_RESULTS.md](ROBUSTNESS_RESULTS.md) — Sensitivity across brightness, contrast, resolution, noise, JPEG & cropping perturbations
+- [FINAL_RESULTS.md](FINAL_RESULTS.md) — Cycle 1 Kermany experimental summary & `NORMAL2-*` vs `IM-*` diagnostic gap analysis
+- [MODEL_COMPARISON.md](MODEL_COMPARISON.md) — Cycle 1 6-model baseline/ablation/multidataset table
+- [ABLATION_RESULTS.md](ABLATION_RESULTS.md) — Cycle 1 5-model ablation study on `n=624` untouched Kermany Test
+- [CROSS_DATASET_RESULTS.md](CROSS_DATASET_RESULTS.md) — Cycle 1 external validation across NIH, IEEE8023 COVID-19, RSNA, CheXpert & `multidataset`
 - [DISCREPANCY_REGISTER.md](DISCREPANCY_REGISTER.md) — Research paper claims vs. empirical reality & repository audit log
 - [TECHNICAL_IMPLEMENTATION_REPORT.md](TECHNICAL_IMPLEMENTATION_REPORT.md) — Technical architecture, audit & verification summary
+
+### Reproducing Cycle 2 Advanced Analysis & Plots
+```bash
+python advanced_diagnostics.py       # Domain shift, baseline calibration & shortcut audit -> results/advanced/
+python advanced_experiments.py --eval-only   # Re-evaluate all saved checkpoints without retraining
+python generate_stats_and_plots.py   # Paired McNemar, Delta-AUC bootstrap tests & 6 plots
+python advanced_robustness.py        # Compact stratified robustness suite -> results/advanced/robustness_results.csv
+```
 
 ---
 

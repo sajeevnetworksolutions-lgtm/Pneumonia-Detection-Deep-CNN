@@ -1,0 +1,73 @@
+model,n_eval,perturbation_key,perturbation,acc_050,sens_050,spec_050,f1_050,roc_auc,acc_delta_vs_clean,auc_delta_vs_clean
+proposed,100,clean,Clean Baseline,87.0,96.0,78.0,88.07,0.9452,0.0,0.0
+proposed,100,brightness_plus,Brightness (+0.15),85.0,94.0,76.0,86.24,0.9332,-2.0,-0.012
+proposed,100,brightness_minus,Brightness (-0.15),82.0,98.0,66.0,84.48,0.948,-5.0,0.0028
+proposed,100,contrast_low,Contrast (0.65x),87.0,100.0,74.0,88.5,0.9544,0.0,0.0092
+proposed,100,contrast_high,Contrast (1.40x),86.0,96.0,76.0,87.27,0.9412,-1.0,-0.004
+proposed,100,low_res_64,Low Resolution (64px),77.0,100.0,54.0,81.3,0.9448,-10.0,-0.0004
+proposed,100,gaussian_noise,Gaussian Noise (sigma=0.05),72.0,96.0,48.0,77.42,0.9116,-15.0,-0.0336
+proposed,100,jpeg_q20,JPEG Compression (Q=20),88.0,98.0,78.0,89.09,0.9488,1.0,0.0036
+proposed,100,center_crop_85,Center Crop (85% FOV),72.0,98.0,46.0,77.78,0.8936,-15.0,-0.0516
+proposed,100,edge_crop_shift,Off-Center Edge Crop (10%),71.0,98.0,44.0,77.17,0.9192,-16.0,-0.026
+proposed,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,90.0,98.0,82.0,90.74,0.9436,3.0,-0.0016
+proposed,100,acq_clahe,Acquisition CLAHE Standardized,87.0,84.0,90.0,86.6,0.9372,0.0,-0.008
+res_224,100,clean,Clean Baseline,93.0,98.0,88.0,93.33,0.96,0.0,0.0
+res_224,100,brightness_plus,Brightness (+0.15),87.0,92.0,82.0,87.62,0.942,-6.0,-0.018
+res_224,100,brightness_minus,Brightness (-0.15),87.0,100.0,74.0,88.5,0.9628,-6.0,0.0028
+res_224,100,contrast_low,Contrast (0.65x),77.0,100.0,54.0,81.3,0.934,-16.0,-0.026
+res_224,100,contrast_high,Contrast (1.40x),91.0,92.0,90.0,91.09,0.9648,-2.0,0.0048
+res_224,100,low_res_64,Low Resolution (64px),66.0,100.0,32.0,74.63,0.9428,-27.0,-0.0172
+res_224,100,gaussian_noise,Gaussian Noise (sigma=0.05),87.0,86.0,88.0,86.87,0.924,-6.0,-0.036
+res_224,100,jpeg_q20,JPEG Compression (Q=20),92.0,98.0,86.0,92.45,0.9596,-1.0,-0.0004
+res_224,100,center_crop_85,Center Crop (85% FOV),85.0,100.0,70.0,86.96,0.946,-8.0,-0.014
+res_224,100,edge_crop_shift,Off-Center Edge Crop (10%),87.0,100.0,74.0,88.5,0.9512,-6.0,-0.0088
+res_224,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,91.0,96.0,86.0,91.43,0.9628,-2.0,0.0028
+res_224,100,acq_clahe,Acquisition CLAHE Standardized,84.0,72.0,96.0,81.82,0.966,-9.0,0.006
+scratch_domgen,100,clean,Clean Baseline,91.0,94.0,88.0,91.26,0.9596,0.0,0.0
+scratch_domgen,100,brightness_plus,Brightness (+0.15),94.0,98.0,90.0,94.23,0.962,3.0,0.0024
+scratch_domgen,100,brightness_minus,Brightness (-0.15),90.0,96.0,84.0,90.57,0.9588,-1.0,-0.0008
+scratch_domgen,100,contrast_low,Contrast (0.65x),87.0,96.0,78.0,88.07,0.958,-4.0,-0.0016
+scratch_domgen,100,contrast_high,Contrast (1.40x),92.0,96.0,88.0,92.31,0.9644,1.0,0.0048
+scratch_domgen,100,low_res_64,Low Resolution (64px),90.0,96.0,84.0,90.57,0.9568,-1.0,-0.0028
+scratch_domgen,100,gaussian_noise,Gaussian Noise (sigma=0.05),88.0,94.0,82.0,88.68,0.956,-3.0,-0.0036
+scratch_domgen,100,jpeg_q20,JPEG Compression (Q=20),91.0,94.0,88.0,91.26,0.9604,0.0,0.0008
+scratch_domgen,100,center_crop_85,Center Crop (85% FOV),80.0,94.0,66.0,82.46,0.9428,-11.0,-0.0168
+scratch_domgen,100,edge_crop_shift,Off-Center Edge Crop (10%),88.0,98.0,78.0,89.09,0.9508,-3.0,-0.0088
+scratch_domgen,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,88.0,88.0,88.0,88.0,0.9564,-3.0,-0.0032
+scratch_domgen,100,acq_clahe,Acquisition CLAHE Standardized,87.0,80.0,94.0,86.02,0.9608,-4.0,0.0012
+resnet18_domgen,100,clean,Clean Baseline,94.0,100.0,88.0,94.34,0.956,0.0,0.0
+resnet18_domgen,100,brightness_plus,Brightness (+0.15),94.0,100.0,88.0,94.34,0.9544,0.0,-0.0016
+resnet18_domgen,100,brightness_minus,Brightness (-0.15),94.0,98.0,90.0,94.23,0.9648,0.0,0.0088
+resnet18_domgen,100,contrast_low,Contrast (0.65x),95.0,100.0,90.0,95.24,0.9492,1.0,-0.0068
+resnet18_domgen,100,contrast_high,Contrast (1.40x),93.0,100.0,86.0,93.46,0.9652,-1.0,0.0092
+resnet18_domgen,100,low_res_64,Low Resolution (64px),89.0,100.0,78.0,90.09,0.9592,-5.0,0.0032
+resnet18_domgen,100,gaussian_noise,Gaussian Noise (sigma=0.05),93.0,98.0,88.0,93.33,0.9776,-1.0,0.0216
+resnet18_domgen,100,jpeg_q20,JPEG Compression (Q=20),94.0,100.0,88.0,94.34,0.952,0.0,-0.004
+resnet18_domgen,100,center_crop_85,Center Crop (85% FOV),86.0,100.0,72.0,87.72,0.9656,-8.0,0.0096
+resnet18_domgen,100,edge_crop_shift,Off-Center Edge Crop (10%),92.0,100.0,84.0,92.59,0.9644,-2.0,0.0084
+resnet18_domgen,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,94.0,98.0,90.0,94.23,0.9596,0.0,0.0036
+resnet18_domgen,100,acq_clahe,Acquisition CLAHE Standardized,95.0,100.0,90.0,95.24,0.9464,1.0,-0.0096
+efficientnet_b0_tl,100,clean,Clean Baseline,83.0,100.0,66.0,85.47,0.952,0.0,0.0
+efficientnet_b0_tl,100,brightness_plus,Brightness (+0.15),85.0,100.0,70.0,86.96,0.956,2.0,0.004
+efficientnet_b0_tl,100,brightness_minus,Brightness (-0.15),82.0,100.0,64.0,84.75,0.94,-1.0,-0.012
+efficientnet_b0_tl,100,contrast_low,Contrast (0.65x),81.0,100.0,62.0,84.03,0.958,-2.0,0.006
+efficientnet_b0_tl,100,contrast_high,Contrast (1.40x),84.0,100.0,68.0,86.21,0.9476,1.0,-0.0044
+efficientnet_b0_tl,100,low_res_64,Low Resolution (64px),82.0,98.0,66.0,84.48,0.9476,-1.0,-0.0044
+efficientnet_b0_tl,100,gaussian_noise,Gaussian Noise (sigma=0.05),80.0,94.0,66.0,82.46,0.8976,-3.0,-0.0544
+efficientnet_b0_tl,100,jpeg_q20,JPEG Compression (Q=20),93.0,100.0,86.0,93.46,0.9704,10.0,0.0184
+efficientnet_b0_tl,100,center_crop_85,Center Crop (85% FOV),68.0,100.0,36.0,75.76,0.8784,-15.0,-0.0736
+efficientnet_b0_tl,100,edge_crop_shift,Off-Center Edge Crop (10%),75.0,100.0,50.0,80.0,0.92,-8.0,-0.032
+efficientnet_b0_tl,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,83.0,100.0,66.0,85.47,0.9528,0.0,0.0008
+efficientnet_b0_tl,100,acq_clahe,Acquisition CLAHE Standardized,87.0,96.0,78.0,88.07,0.9408,4.0,-0.0112
+densenet121_tl,100,clean,Clean Baseline,86.0,98.0,74.0,87.5,0.9532,0.0,0.0
+densenet121_tl,100,brightness_plus,Brightness (+0.15),86.0,98.0,74.0,87.5,0.9604,0.0,0.0072
+densenet121_tl,100,brightness_minus,Brightness (-0.15),87.0,100.0,74.0,88.5,0.9592,1.0,0.006
+densenet121_tl,100,contrast_low,Contrast (0.65x),81.0,100.0,62.0,84.03,0.9384,-5.0,-0.0148
+densenet121_tl,100,contrast_high,Contrast (1.40x),88.0,98.0,78.0,89.09,0.9608,2.0,0.0076
+densenet121_tl,100,low_res_64,Low Resolution (64px),82.0,98.0,66.0,84.48,0.922,-4.0,-0.0312
+densenet121_tl,100,gaussian_noise,Gaussian Noise (sigma=0.05),90.0,100.0,80.0,90.91,0.9616,4.0,0.0084
+densenet121_tl,100,jpeg_q20,JPEG Compression (Q=20),87.0,98.0,76.0,88.29,0.9492,1.0,-0.004
+densenet121_tl,100,center_crop_85,Center Crop (85% FOV),74.0,100.0,48.0,79.37,0.9576,-12.0,0.0044
+densenet121_tl,100,edge_crop_shift,Off-Center Edge Crop (10%),85.0,100.0,70.0,86.96,0.9516,-1.0,-0.0016
+densenet121_tl,100,acq_gamma_border,Acquisition Gamma 1.35 + Offset,86.0,98.0,74.0,87.5,0.9484,0.0,-0.0048
+densenet121_tl,100,acq_clahe,Acquisition CLAHE Standardized,89.0,98.0,80.0,89.91,0.9628,3.0,0.0096

@@ -1,0 +1,82 @@
+{
+  "exp_name": "resnet18_domgen",
+  "spec": {
+    "family": "Pretrained ResNet18",
+    "arch": "resnet18",
+    "pretrained": true,
+    "input_size": 224,
+    "augment_mode": "domgen",
+    "loss_type": "ls_bce",
+    "gamma": 0.0,
+    "label_smoothing": 0.05,
+    "optimizer": "adamw",
+    "lr": 0.0002,
+    "scheduler": "cosine",
+    "epochs": 5,
+    "warmup_epochs": 1,
+    "description": "ImageNet Pretrained ResNet18 (224x224) + Domain-Gen CXR Augs + Label Smoothing + CosineLR"
+  },
+  "total_parameters": 11177025,
+  "trainable_parameters": 11177025,
+  "seed": 42,
+  "epochs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "train_loss": [
+    0.5562,
+    0.2743,
+    0.2189,
+    0.1867,
+    0.1813
+  ],
+  "val_loss": [
+    0.3498,
+    0.3045,
+    0.2027,
+    0.2054,
+    0.186
+  ],
+  "train_acc": [
+    72.28,
+    92.09,
+    95.38,
+    97.32,
+    96.97
+  ],
+  "val_acc": [
+    83.7,
+    91.68,
+    96.76,
+    95.03,
+    95.49
+  ],
+  "val_roc_auc": [
+    0.9647,
+    0.9916,
+    0.9945,
+    0.9954,
+    0.9975
+  ],
+  "learning_rate": [
+    0.001,
+    0.0002,
+    0.00017217514421272203,
+    0.000105,
+    3.782485578727799e-05
+  ],
+  "epoch_duration_sec": [
+    288.92,
+    811.95,
+    668.98,
+    18955.75,
+    889.65
+  ],
+  "best_epoch": 5,
+  "best_val_loss": 0.186,
+  "best_val_auc": 0.9975,
+  "total_training_duration_sec": 21615.84
+}
