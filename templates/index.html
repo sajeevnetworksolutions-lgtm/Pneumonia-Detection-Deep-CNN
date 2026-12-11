@@ -7,7 +7,7 @@
     <title>AURA-PNEUMO Research Workstation | Deep CNN Pneumonia Detection</title>
     <link rel="icon" type="image/png" href="/static/img/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="/static/css/style.css?v=v31">
+    <link rel="stylesheet" href="/static/css/style.css?v=v32">
 </head>
 <body>
 
@@ -73,8 +73,12 @@
 
                     <div class="radiograph-stage" id="dicomViewport">
                         <div class="dicom-canvas-wrapper" id="canvasWrapper">
+                            <div id="viewportEmptyHint" style="text-align: center; color: var(--text-muted); padding: 24px; max-width: 420px; font-size: 12px; display: {% if samples|length == 0 %}block{% else %}none{% endif %};">
+                                <strong style="display: block; font-size: 13px; color: var(--text-main); margin-bottom: 6px;">Ready for Chest X-Ray Upload</strong>
+                                Upload a Chest X-Ray image using the button below to run real PyTorch inference and Grad-CAM localization.
+                            </div>
                             <div id="imageFrame" style="position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 92%; max-height: 92%;">
-                                <img id="cxrImage" class="cxr-image" style="max-width: 100%; max-height: 480px;" src="" alt="Chest Radiograph Viewport">
+                                <img id="cxrImage" class="cxr-image" style="max-width: 100%; max-height: 480px; {% if samples|length == 0 %}display: none;{% endif %}" src="" alt="Chest Radiograph Viewport">
                                 <div class="focal-target-box" id="focalTargetBox" title="Peak Conv Block 4 Grad-CAM Activation"></div>
                             </div>
                             <div class="reticle-overlay" id="reticleOverlay"></div>
@@ -217,6 +221,11 @@
                 </div>
                 
                 <div class="samples-grid" id="samplesGalleryGrid">
+                    {% if samples|length == 0 %}
+                    <div style="grid-column: 1 / -1; background: #f8fafc; border: 1px dashed var(--border-subtle); border-radius: 8px; padding: 14px; font-size: 12px; color: var(--text-muted);">
+                        No local raw image files found under <code>data/</code> (raw images are excluded from GitHub). Click <strong>Upload Chest X-Ray</strong> above to evaluate any chest radiograph immediately, or run <code>python dataset_manager.py</code> to acquire local public samples.
+                    </div>
+                    {% else %}
                     {% for s in samples %}
                     <div class="sample-card {% if loop.index == 1 %}active{% endif %}" data-path="{{ s.rel_path }}" data-title="{{ s.title }}">
                         <img class="sample-thumb" src="/{{ s.rel_path }}" alt="{{ s.title }}">
@@ -229,6 +238,7 @@
                         </div>
                     </div>
                     {% endfor %}
+                    {% endif %}
                 </div>
             </div>
         </section>
@@ -473,7 +483,7 @@
         </div>
     </div>
 
-    <script src="/static/js/charts.js?v=v31"></script>
-    <script src="/static/js/app.js?v=v31"></script>
+    <script src="/static/js/charts.js?v=v32"></script>
+    <script src="/static/js/app.js?v=v32"></script>
 </body>
 </html>

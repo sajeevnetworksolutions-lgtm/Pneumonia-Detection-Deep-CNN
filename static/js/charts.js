@@ -270,6 +270,10 @@ async function openDatasetBrowser(dsKey) {
     const resp = await fetch(`/api/datasets/${dsKey}/cases?limit=36`);
     const cases = await resp.json();
     grid.innerHTML = "";
+    if (!cases || cases.length === 0) {
+        grid.innerHTML = "<p style='grid-column:1/-1; font-size:11px; color:var(--text-muted); padding:8px;'>Local raw image files under <code>data/</code> are not present in this clone yet. Run <code>python dataset_manager.py</code> to download public radiographs locally.</p>";
+        return;
+    }
     cases.forEach(c => {
         const item = document.createElement("div");
         item.style.cssText = "background: #ffffff; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 6px; cursor: pointer; text-align: center;";

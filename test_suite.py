@@ -162,6 +162,25 @@ class Test01UnitComponents(unittest.TestCase):
             finally:
                 dm.MANIFEST_DIR = orig_dir
 
+    def test_case_list_skips_missing_files_on_fresh_clone(self):
+        import dataset_manager as dm
+        with tempfile.TemporaryDirectory() as tmp:
+            orig_dir = dm.MANIFEST_DIR
+            dm.MANIFEST_DIR = tmp
+            try:
+                fake_csv = os.path.join(tmp, "fake_manifest.csv")
+                pd.DataFrame([{
+                    "filename": "missing.png",
+                    "image_path": "data/nonexistent_dir/missing.png",
+                    "split": "test",
+                    "patient_id": "p0",
+                    "original_label": "Normal",
+                    "binary_label_str": "Normal",
+                }]).to_csv(fake_csv, index=False)
+                self.assertEqual(dm.get_dataset_case_list("fake"), [])
+            finally:
+                dm.MANIFEST_DIR = orig_dir
+
     def test_report_html_disclaimer(self):
         html = build_clinical_report_html(
             patient_id="SUBJ-1", accession_no="ACC-1", prediction_label="Normal",

@@ -16,3 +16,7 @@ pyarrow>=14.0.0
 httpx>=0.24.0
 matplotlib>=3.7.0
 reportlab>=3.6.0
+python-docx>=1.1.0
+pypdf>=4.0.0
+# Optional TensorFlow/Keras parity (used only if invoking model_keras.py):
+# tensorflow>=2.10.0

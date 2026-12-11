@@ -170,6 +170,9 @@ document.querySelectorAll(".viewmode-btn").forEach(btn => {
 
 function updateViewportImage() {
     if (!state.lastInference) return;
+    const emptyHint = document.getElementById("viewportEmptyHint");
+    if (emptyHint) emptyHint.style.display = "none";
+    if (cxrImage) cxrImage.style.display = "block";
     const imgs = state.lastInference.images;
     if (state.viewMode === "blended") cxrImage.src = imgs.blended;
     else if (state.viewMode === "original") cxrImage.src = imgs.original;

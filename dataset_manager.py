@@ -861,6 +861,10 @@ def get_dataset_case_list(dataset_key: str, limit: int = 40) -> list:
     if not os.path.exists(manifest_csv):
         return []
     df = pd.read_csv(manifest_csv)
+    if "image_path" in df.columns:
+        df = df[df["image_path"].apply(lambda p: os.path.exists(os.path.join(BASE_DIR, str(p))))].copy()
+    if len(df) == 0:
+        return []
     if len(df) > limit:
         pref = df[df["split"].isin(["test", "external_eval", "val"])]
         if len(pref) == 0:
