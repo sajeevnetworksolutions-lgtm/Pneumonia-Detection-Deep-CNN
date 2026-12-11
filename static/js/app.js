@@ -61,16 +61,6 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     });
 });
 
-// Theme Toggle
-const themeToggleBtn = document.getElementById("themeToggleBtn");
-if (themeToggleBtn) {
-    themeToggleBtn.addEventListener("click", () => {
-        document.body.classList.toggle("clinical-bright");
-        const isBright = document.body.classList.contains("clinical-bright");
-        themeToggleBtn.innerHTML = isBright ? "🌙 Darkroom" : "☀️ Bright Mode";
-    });
-}
-
 function applyViewportTransform() {
     if (!cxrImage) return;
     const filterStr = `brightness(${100 + state.brightness}%) contrast(${state.contrast}%) ${state.inverted ? 'invert(100%)' : ''}`;

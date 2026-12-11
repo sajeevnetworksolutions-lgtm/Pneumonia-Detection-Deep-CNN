@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
     <title>AURA-PNEUMO Research Workstation | Deep CNN Pneumonia Detection</title>
     <link rel="icon" type="image/png" href="/static/img/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=light3">
 </head>
 <body>
 
@@ -27,9 +28,6 @@
                 <div class="status-dot"></div>
                 <span id="engineStatusText">{{ device }} &bull; {{ model_status }}</span>
             </div>
-            <button class="btn-icon" id="themeToggleBtn" title="Toggle Darkroom / Bright Mode" style="width: auto; padding: 0 12px; font-size: 11px; font-weight: 600;">
-                ☀️ Bright Mode
-            </button>
         </div>
     </header>
 
@@ -49,7 +47,7 @@
              TAB 1: DIAGNOSTIC COCKPIT
              ==================================================================== -->
         <section id="tabWorkstation" class="tab-pane active">
-            <div id="errorAlertBox" style="display: none; background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; color: #fca5a5; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 12px;"></div>
+            <div id="errorAlertBox" style="display: none; background: #fef2f2; border: 1px solid #ef4444; color: #b91c1c; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 12px;"></div>
 
             <div class="workstation-grid">
                 
@@ -94,7 +92,7 @@
                         </div>
                         <div class="slider-field">
                             <label>Colormap</label>
-                            <select id="colormapSelect" style="background: rgba(0,0,0,0.3); color: var(--text-main); border: 1px solid var(--border-subtle); padding: 4px 8px; border-radius: 4px; font-size: 11px;">
+                            <select id="colormapSelect" style="background: #ffffff; color: var(--text-main); border: 1px solid var(--border-subtle); padding: 4px 8px; border-radius: 4px; font-size: 11px;">
                                 <option value="turbo" selected>Turbo</option>
                                 <option value="jet">Jet</option>
                                 <option value="inferno">Inferno</option>
@@ -103,13 +101,13 @@
                         </div>
                     </div>
 
-                    <div style="background: rgba(0,0,0,0.25); border-top: 1px solid var(--border-subtle); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
+                    <div style="background: #f8fafc; border-top: 1px solid var(--border-subtle); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
                         <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
                             <span>Active Image:</span>
                             <strong id="fileNameDisplay" style="color: var(--text-main); font-family: var(--font-mono);">Select or Upload a Chest X-Ray</strong>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <select id="modelVariantSelect" title="Select Trained Model Variant" style="background: rgba(0,0,0,0.35); color: var(--text-main); border: 1px solid var(--border-subtle); padding: 5px 8px; border-radius: 6px; font-size: 11px;">
+                            <select id="modelVariantSelect" title="Select Trained Model Variant" style="background: #ffffff; color: var(--text-main); border: 1px solid var(--border-subtle); padding: 5px 8px; border-radius: 6px; font-size: 11px;">
                                 <option value="proposed" selected>Model: Proposed 4-Tier (150x150)</option>
                                 <option value="no_bn">Ablation: Without BatchNorm</option>
                                 <option value="no_dropout">Ablation: Without Dropout</option>
@@ -142,13 +140,13 @@
                         <div class="gauge-section">
                             <div class="gauge-svg-container">
                                 <svg viewBox="0 0 200 110" style="overflow: visible;">
-                                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16" stroke-linecap="round"/>
-                                    <path d="M 20 100 A 80 80 0 0 1 70 35" fill="none" stroke="#10b981" stroke-width="16" opacity="0.3"/>
-                                    <path d="M 70 35 A 80 80 0 0 1 130 35" fill="none" stroke="#f59e0b" stroke-width="16" opacity="0.3"/>
-                                    <path d="M 130 35 A 80 80 0 0 1 180 100" fill="none" stroke="#ef4444" stroke-width="16" opacity="0.3"/>
+                                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(15,23,42,0.10)" stroke-width="16" stroke-linecap="round"/>
+                                    <path d="M 20 100 A 80 80 0 0 1 70 35" fill="none" stroke="#10b981" stroke-width="16" opacity="0.35"/>
+                                    <path d="M 70 35 A 80 80 0 0 1 130 35" fill="none" stroke="#f59e0b" stroke-width="16" opacity="0.35"/>
+                                    <path d="M 130 35 A 80 80 0 0 1 180 100" fill="none" stroke="#ef4444" stroke-width="16" opacity="0.35"/>
                                     <g id="gaugeNeedle" style="transform-origin: 100px 100px; transform: rotate(-90deg); transition: transform 0.5s ease-out;">
-                                        <line x1="100" y1="100" x2="100" y2="30" stroke="#06b6d4" stroke-width="3" stroke-linecap="round"/>
-                                        <circle cx="100" cy="100" r="6" fill="#06b6d4"/>
+                                        <line x1="100" y1="100" x2="100" y2="30" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+                                        <circle cx="100" cy="100" r="6" fill="#0284c7"/>
                                     </g>
                                 </svg>
                             </div>
@@ -366,7 +364,7 @@
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px;" id="datasetsContainer"></div>
 
-                <div id="datasetCasesBrowser" style="display: none; margin-top: 16px; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px dashed var(--accent-cyan);">
+                <div id="datasetCasesBrowser" style="display: none; margin-top: 16px; padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px dashed var(--accent-cyan);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <h4 id="datasetCasesTitle" style="font-size: 12px; color: var(--accent-cyan);">Dataset Radiographs</h4>
                         <button id="btnCloseCasesBrowser" style="background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px;">&times;</button>
@@ -433,7 +431,7 @@
             <div class="analytics-grid">
                 <div class="chart-card">
                     <div class="card-title"><span>Preprocessing Specification (Section 7.A)</span></div>
-                    <div style="background: rgba(0,0,0,0.3); border-radius: 8px; padding: 14px; font-family: var(--font-mono); font-size: 12px; margin-top: 10px;">
+                    <div style="background: #f1f5f9; border: 1px solid var(--border-subtle); color: var(--text-main); border-radius: 8px; padding: 14px; font-family: var(--font-mono); font-size: 12px; margin-top: 10px;">
                         <p style="color: var(--accent-cyan); margin-bottom: 8px;">// ITU-R BT.601 Luminance Grayscale</p>
                         <p>I_gray(x, y) = 0.299 * R(x, y) + 0.587 * G(x, y) + 0.114 * B(x, y)</p>
                         <p style="color: var(--accent-cyan); margin: 14px 0 8px;">// Bicubic Resizing (150x150) &amp; Normalization</p>
@@ -470,7 +468,7 @@
         </div>
     </div>
 
-    <script src="/static/js/charts.js"></script>
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/charts.js?v=light3"></script>
+    <script src="/static/js/app.js?v=light3"></script>
 </body>
 </html>

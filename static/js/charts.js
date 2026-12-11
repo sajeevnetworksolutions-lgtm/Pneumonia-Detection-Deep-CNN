@@ -70,10 +70,10 @@ async function loadEvaluationAudit() {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { type: "linear", min: 0, max: 1, title: { display: true, text: "False Positive Rate", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
-                        y: { min: 0, max: 1, title: { display: true, text: "True Positive Rate (Sensitivity)", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } }
+                        x: { type: "linear", min: 0, max: 1, title: { display: true, text: "False Positive Rate", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } },
+                        y: { min: 0, max: 1, title: { display: true, text: "True Positive Rate (Sensitivity)", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } }
                     },
-                    plugins: { legend: { labels: { color: "#f1f5f9" } } }
+                    plugins: { legend: { labels: { color: "#0f172a" } } }
                 }
             });
         }
@@ -100,10 +100,10 @@ async function loadEvaluationAudit() {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { type: "linear", min: 0, max: 1, title: { display: true, text: "Recall (Sensitivity)", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
-                        y: { min: 0, max: 1.05, title: { display: true, text: "Precision (PPV)", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } }
+                        x: { type: "linear", min: 0, max: 1, title: { display: true, text: "Recall (Sensitivity)", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } },
+                        y: { min: 0, max: 1.05, title: { display: true, text: "Precision (PPV)", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } }
                     },
-                    plugins: { legend: { labels: { color: "#f1f5f9" } } }
+                    plugins: { legend: { labels: { color: "#0f172a" } } }
                 }
             });
         }
@@ -165,10 +165,10 @@ async function loadConvergenceCharts() {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { title: { display: true, text: "Weighted BCE Loss", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
-                        x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } }
+                        y: { title: { display: true, text: "Weighted BCE Loss", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } },
+                        x: { grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } }
                     },
-                    plugins: { legend: { labels: { color: "#f1f5f9" } } }
+                    plugins: { legend: { labels: { color: "#0f172a" } } }
                 }
             });
         }
@@ -188,10 +188,10 @@ async function loadConvergenceCharts() {
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { title: { display: true, text: "Accuracy (%)", color: "#94a3b8" }, grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } },
-                        x: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } }
+                        y: { title: { display: true, text: "Accuracy (%)", color: "#475569" }, grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } },
+                        x: { grid: { color: "rgba(15,23,42,0.08)" }, ticks: { color: "#475569" } }
                     },
-                    plugins: { legend: { labels: { color: "#f1f5f9" } } }
+                    plugins: { legend: { labels: { color: "#0f172a" } } }
                 }
             });
         }
@@ -232,7 +232,7 @@ async function loadDatasetsPanel() {
 
         data.datasets.forEach(ds => {
             const card = document.createElement("div");
-            card.style.cssText = "background: rgba(0,0,0,0.25); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between;";
+            card.style.cssText = "background: #f8fafc; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between;";
             const splitsStr = Object.entries(ds.splits || {}).map(([k, v]) => `${k}: ${v.total}`).join(" | ") || "Manual / Restricted";
             card.innerHTML = `
                 <div>
@@ -272,9 +272,9 @@ async function openDatasetBrowser(dsKey) {
     grid.innerHTML = "";
     cases.forEach(c => {
         const item = document.createElement("div");
-        item.style.cssText = "background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 6px; cursor: pointer; text-align: center;";
+        item.style.cssText = "background: #ffffff; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 6px; cursor: pointer; text-align: center;";
         item.innerHTML = `
-            <img src="/${c.rel_path}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; background:#000;">
+            <img src="/${c.rel_path}" style="width:100%; height:90px; object-fit:cover; border-radius:4px; background:#e2e8f0;">
             <div style="font-size:9px; font-weight:700; margin-top:4px; color:${c.ground_truth.toLowerCase().includes('normal') || c.ground_truth.toLowerCase().includes('absent') || c.ground_truth.toLowerCase().includes('no finding') ? 'var(--accent-emerald)' : 'var(--accent-crimson)'};">${c.ground_truth}</div>
             <div style="font-size:8px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${c.original_label}">${c.filename}</div>
         `;
