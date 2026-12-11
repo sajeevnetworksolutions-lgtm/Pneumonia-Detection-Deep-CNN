@@ -11,16 +11,18 @@ import torch.nn.functional as F
 
 
 class GradCAM:
-    def __init__(self, model):
+    def __init__(self, model, target_layer=None, layer_label: str = "Conv Block 4 (block4.relu)"):
         self.model = model
+        self.target_layer = target_layer if target_layer is not None else self.model.block4.relu
+        self.layer_label = layer_label
         self.gradients = None
         self.activations = None
         self._handles = []
         self._register_hooks()
 
     def _register_hooks(self):
-        """Attaches forward and backward hooks to Conv Block 4 ReLU activation (18x18 spatial map)."""
-        target_layer = self.model.block4.relu
+        """Attaches forward and backward hooks to the configured convolutional target layer."""
+        target_layer = self.target_layer
 
         def forward_hook(module, inp, output):
             self.activations = output

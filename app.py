@@ -59,49 +59,136 @@ metrics_engine = ClinicalMetricsEngine(results_dir=RESULTS_DIR)
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-# Cache loaded model variants (proposed, no_bn, no_dropout, low_dropout, res_224)
+# Registered workstation model variants (baseline, ablations, and Cycle 2 best)
+MODEL_SPECS = {
+    "proposed": {
+        "display_name": "Proposed 4-Tier CNN (Scratch 150x150)",
+        "arch": "pneumonia_cnn",
+        "input_size": 150,
+        "cam_layer": "Conv Block 4 (block4.relu)",
+        "candidates": [
+            os.path.join("saved_models", "pneumonia_cnn_best.pth"),
+            os.path.join("saved_models", "proposed", "best_model.pth"),
+        ],
+    },
+    "resnet18_domgen": {
+        "display_name": "Cycle 2 Best: ResNet18 DomGen (Pretrained 224x224)",
+        "arch": "resnet18",
+        "input_size": 224,
+        "cam_layer": "ResNet18 Stage 4 (layer4[-1])",
+        "candidates": [
+            os.path.join("saved_models", "advanced", "resnet18_domgen", "best_model.pth"),
+        ],
+    },
+    "no_bn": {
+        "display_name": "Ablation: Without BatchNorm (150x150)",
+        "arch": "pneumonia_cnn",
+        "input_size": 150,
+        "cam_layer": "Conv Block 4 (block4.relu)",
+        "candidates": [os.path.join("saved_models", "no_bn", "best_model.pth")],
+    },
+    "no_dropout": {
+        "display_name": "Ablation: Without Dropout (150x150)",
+        "arch": "pneumonia_cnn",
+        "input_size": 150,
+        "cam_layer": "Conv Block 4 (block4.relu)",
+        "candidates": [os.path.join("saved_models", "no_dropout", "best_model.pth")],
+    },
+    "low_dropout": {
+        "display_name": "Ablation: Reduced Dropout (150x150)",
+        "arch": "pneumonia_cnn",
+        "input_size": 150,
+        "cam_layer": "Conv Block 4 (block4.relu)",
+        "candidates": [os.path.join("saved_models", "low_dropout", "best_model.pth")],
+    },
+    "res_224": {
+        "display_name": "Ablation: 224x224 CNN (Scratch)",
+        "arch": "pneumonia_cnn",
+        "input_size": 224,
+        "cam_layer": "Conv Block 4 (block4.relu)",
+        "candidates": [os.path.join("saved_models", "res_224", "best_model.pth")],
+    },
+}
+
 MODEL_CACHE: Dict[str, tuple] = {}
 
 
+def _resolve_checkpoint_path(variant: str):
+    spec = MODEL_SPECS.get(variant)
+    if not spec:
+        return None
+    for rel in spec["candidates"]:
+        abs_p = os.path.join(BASE_DIR, rel)
+        if os.path.exists(abs_p):
+            return abs_p, rel
+    return None
+
+
 def get_model_bundle(variant: str = "proposed"):
-    """Loads real trained model checkpoint and dedicated GradCAM engine for the requested variant."""
+    """Loads the requested model checkpoint and Grad-CAM engine without silent substitution."""
     variant = variant or "proposed"
+    if variant not in MODEL_SPECS:
+        raise KeyError(f"Unsupported model_variant '{variant}'. Supported: {list(MODEL_SPECS.keys())}")
+
     if variant in MODEL_CACHE:
         return MODEL_CACHE[variant]
 
-    candidates = []
-    if variant == "proposed":
-        candidates.append(os.path.join(SAVED_MODELS_DIR, "pneumonia_cnn_best.pth"))
-        candidates.append(os.path.join(SAVED_MODELS_DIR, "proposed", "best_model.pth"))
-    else:
-        candidates.append(os.path.join(SAVED_MODELS_DIR, variant, "best_model.pth"))
-        candidates.append(os.path.join(SAVED_MODELS_DIR, "pneumonia_cnn_best.pth"))
+    spec = MODEL_SPECS[variant]
+    resolved = _resolve_checkpoint_path(variant)
 
-    ckpt_path = next((p for p in candidates if os.path.exists(p)), None)
-    if ckpt_path is not None:
-        raw = torch.load(ckpt_path, map_location=device, weights_only=False)
-        if isinstance(raw, dict) and "model_state_dict" in raw:
-            cfg = raw.get("model_config", {"input_size": 150, "use_bn": True, "dropout_rates": [0.20, 0.20, 0.25, 0.30, 0.40]})
-            m = PneumoniaCNN(
-                input_size=int(cfg.get("input_size", 150)),
-                use_bn=bool(cfg.get("use_bn", True)),
-                dropout_rates=tuple(cfg.get("dropout_rates", (0.20, 0.20, 0.25, 0.30, 0.40))),
-            ).to(device)
-            m.load_state_dict(raw["model_state_dict"])
-            status_label = f"Trained Checkpoint ({os.path.basename(ckpt_path)})"
-        else:
-            m = PneumoniaCNN().to(device)
-            m.load_state_dict(raw)
-            cfg = {"input_size": 150, "use_bn": True, "dropout_rates": [0.20, 0.20, 0.25, 0.30, 0.40]}
-            status_label = f"Legacy Weights ({os.path.basename(ckpt_path)})"
-    else:
+    if resolved is None:
+        if variant != "proposed":
+            expected = spec["candidates"][0]
+            raise FileNotFoundError(
+                f"Trained checkpoint for '{variant}' not found at '{expected}'. "
+                "See README.md or FINAL_DELIVERY/MODEL_CHECKPOINT_INVENTORY.md to restore or regenerate it."
+            )
         m = PneumoniaCNN().to(device)
         cfg = {"input_size": 150, "use_bn": True, "dropout_rates": [0.20, 0.20, 0.25, 0.30, 0.40]}
         status_label = "Untrained Initialized Weights"
+        cam = GradCAM(m, target_layer=m.block4.relu, layer_label=spec["cam_layer"])
+    else:
+        ckpt_path, rel_path = resolved
+        raw = torch.load(ckpt_path, map_location=device, weights_only=False)
+        if spec["arch"] == "resnet18":
+            from advanced_experiments import TransferCXRNet
+
+            m = TransferCXRNet(arch="resnet18", pretrained=False, dropout_p=0.35).to(device)
+            state_dict = raw["model_state_dict"] if isinstance(raw, dict) and "model_state_dict" in raw else raw
+            m.load_state_dict(state_dict)
+            cfg = {
+                "input_size": int(raw.get("spec", {}).get("input_size", spec["input_size"])) if isinstance(raw, dict) else spec["input_size"],
+                "arch": "resnet18",
+            }
+            target_layer = m.get_target_layer()
+            status_label = f"Trained Checkpoint ({rel_path.replace(os.sep, '/')})"
+            cam = GradCAM(m, target_layer=target_layer, layer_label=spec["cam_layer"])
+        else:
+            if isinstance(raw, dict) and "model_state_dict" in raw:
+                cfg = raw.get("model_config", {"input_size": spec["input_size"], "use_bn": True, "dropout_rates": [0.20, 0.20, 0.25, 0.30, 0.40]})
+                m = PneumoniaCNN(
+                    input_size=int(cfg.get("input_size", spec["input_size"])),
+                    use_bn=bool(cfg.get("use_bn", True)),
+                    dropout_rates=tuple(cfg.get("dropout_rates", (0.20, 0.20, 0.25, 0.30, 0.40))),
+                ).to(device)
+                m.load_state_dict(raw["model_state_dict"])
+                status_label = f"Trained Checkpoint ({os.path.basename(ckpt_path)})"
+            else:
+                m = PneumoniaCNN(input_size=spec["input_size"]).to(device)
+                m.load_state_dict(raw)
+                cfg = {"input_size": spec["input_size"], "use_bn": True, "dropout_rates": [0.20, 0.20, 0.25, 0.30, 0.40]}
+                status_label = f"Legacy Weights ({os.path.basename(ckpt_path)})"
+            cam = GradCAM(m, target_layer=m.block4.relu, layer_label=spec["cam_layer"])
 
     m.eval()
-    cam = GradCAM(m)
-    MODEL_CACHE[variant] = (m, cam, cfg, status_label)
+    total_params = sum(p.numel() for p in m.parameters())
+    meta = {
+        "variant": variant,
+        "display_name": spec["display_name"],
+        "cam_layer_label": spec["cam_layer"],
+        "trainable_parameters": total_params,
+    }
+    MODEL_CACHE[variant] = (m, cam, cfg, status_label, meta)
     return MODEL_CACHE[variant]
 
 
@@ -140,7 +227,7 @@ def get_featured_samples() -> list:
 @app.get("/", response_class=HTMLResponse)
 async def serve_workstation(request: Request):
     metrics_engine.reload()
-    _, _, cfg, status_label = get_model_bundle("proposed")
+    _, _, cfg, status_label, _ = get_model_bundle("proposed")
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -155,7 +242,7 @@ async def serve_workstation(request: Request):
 
 @app.get("/api/health")
 async def health_check():
-    m, _, cfg, status_label = get_model_bundle("proposed")
+    m, _, cfg, status_label, _ = get_model_bundle("proposed")
     return JSONResponse({
         "status": "ok",
         "device": device,
@@ -164,6 +251,24 @@ async def health_check():
         "evaluation_ready": metrics_engine.is_ready(),
         "research_disclaimer": "Research prototype only. Not an independently validated medical diagnostic device.",
     })
+
+
+@app.get("/api/models")
+async def get_models_status():
+    models_list = []
+    for key, spec in MODEL_SPECS.items():
+        resolved = _resolve_checkpoint_path(key)
+        models_list.append({
+            "key": key,
+            "display_name": spec["display_name"],
+            "arch": spec["arch"],
+            "input_size": spec["input_size"],
+            "cam_layer": spec["cam_layer"],
+            "available": resolved is not None,
+            "checkpoint_path": resolved[1].replace(os.sep, "/") if resolved else spec["candidates"][0].replace(os.sep, "/"),
+            "is_default": key == "proposed",
+        })
+    return JSONResponse({"models": models_list})
 
 
 @app.get("/api/samples")
@@ -244,9 +349,15 @@ async def run_diagnosis(
     else:
         raise HTTPException(status_code=400, detail="Provide either an uploaded radiograph file or a valid image_path.")
 
-    # Validate image decodability
+    # Validate model variant and image decodability
     try:
-        prep_model, cam_engine, cfg, status_label = get_model_bundle(model_variant)
+        prep_model, cam_engine, cfg, status_label, model_meta = get_model_bundle(model_variant)
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    try:
         input_size = int(cfg.get("input_size", 150))
         prep_data = preprocess_radiograph(raw_bytes, target_size=(input_size, input_size))
     except Exception as exc:
@@ -297,12 +408,15 @@ async def run_diagnosis(
     side_by_side_b64 = numpy_to_base64_png(side_by_side)
 
     metrics_engine.reload()
-    operating_metrics = metrics_engine.compute_metrics_at_threshold(threshold)
+    operating_metrics = metrics_engine.get_variant_operating_metrics(model_variant, threshold)
 
     return JSONResponse({
         "success": True,
         "case_name": case_name,
         "model_variant": model_variant,
+        "model_display_name": model_meta["display_name"],
+        "cam_layer_label": model_meta["cam_layer_label"],
+        "trainable_parameters": model_meta["trainable_parameters"],
         "model_status": status_label,
         "input_resolution": f"{input_size}x{input_size}",
         "original_shape": list(prep_data["original_shape"]),
@@ -346,7 +460,7 @@ async def get_convergence():
 
 @app.get("/api/architecture")
 async def get_architecture():
-    m, _, cfg, status_label = get_model_bundle("proposed")
+    m, _, cfg, status_label, _ = get_model_bundle("proposed")
     summary = m.get_parameter_summary()
     shapes = m.trace_tensor_dimensions()
     layers_table = [
@@ -384,6 +498,9 @@ async def generate_report_html(
     gradcam_b64: str = Form(...),
     notes: str = Form(""),
     exam_source: str = Form("Chest Radiograph (Research Evaluation)"),
+    model_name: str = Form("4-Tier Regularized CNN (PyTorch 2.x, Trained on Kermany Pediatric CXR)"),
+    input_resolution: str = Form("150x150"),
+    cam_layer_label: str = Form("Conv Block 4 (block4.relu)"),
 ):
     html_content = build_clinical_report_html(
         patient_id=patient_id,
@@ -398,5 +515,8 @@ async def generate_report_html(
         gradcam_b64=gradcam_b64,
         notes=notes,
         exam_source=exam_source,
+        model_name=model_name,
+        input_resolution=input_resolution,
+        cam_layer_label=cam_layer_label,
     )
     return HTMLResponse(content=html_content)

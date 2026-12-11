@@ -117,6 +117,96 @@ class ClinicalMetricsEngine:
             "tpr": self._kermany_eval["roc_curve"]["tpr"],
         }
 
+    def get_variant_operating_metrics(self, variant: str = "proposed", threshold: float = 0.50) -> dict:
+        """
+        Returns verified Kermany Official Test (n=624) operating metrics for the selected model.
+        - `proposed` computes metrics dynamically at any threshold from the 624 saved predictions.
+        - `resnet18_domgen` and ablation variants return their exact audited benchmarks at tau=0.50
+          or tau=0.35 without fabricating or interpolating unmeasured threshold values.
+        """
+        variant = variant or "proposed"
+        if variant == "proposed":
+            return self.compute_metrics_at_threshold(threshold)
+
+        threshold = float(np.clip(threshold, 0.01, 0.99))
+        is_050 = abs(threshold - 0.50) < 0.005
+        is_035 = abs(threshold - 0.35) < 0.005
+
+        # First check full_architecture_comparison.csv (covers proposed, res_224, resnet18_domgen, etc.)
+        adv_csv = os.path.join(self.results_dir, "advanced", "full_architecture_comparison.csv")
+        if os.path.exists(adv_csv):
+            import csv
+            with open(adv_csv, "r", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    if row.get("model_key") == variant:
+                        acc50, sens50, spec50, f1_50 = float(row["kermany_acc_050"]), float(row["kermany_sens_050"]), float(row["kermany_spec_050"]), float(row["kermany_f1_050"])
+                        acc35, sens35, spec35, f1_35 = float(row["kermany_acc_035"]), float(row["kermany_sens_035"]), float(row["kermany_spec_035"]), float(row["kermany_f1_035"])
+                        if is_050 or is_035:
+                            acc, sens, spec, f1 = (acc50, sens50, spec50, f1_50) if is_050 else (acc35, sens35, spec35, f1_35)
+                            tau_lbl = 0.50 if is_050 else 0.35
+                            return {
+                                "available": True,
+                                "source": f"Audited Kermany Official Test ({variant}, n=624)",
+                                "threshold": tau_lbl,
+                                "accuracy": round(acc, 2),
+                                "sensitivity": round(sens, 2),
+                                "specificity": round(spec, 2),
+                                "f1_score": round(f1, 2),
+                                "roc_auc": round(float(row["kermany_auc"]), 4),
+                                "pr_auc": round(float(row["kermany_pr_auc"]), 4),
+                                "clinical_interpretation": (
+                                    f"[{variant}] Audited Kermany Official Test (n=624) at tau={tau_lbl:.2f}: "
+                                    f"Accuracy={acc:.2f}%, Sensitivity={sens:.2f}%, Specificity={spec:.2f}%, F1={f1:.2f}%. "
+                                    f"(Research prototype metric; not clinically validated.)"
+                                ),
+                            }
+                        return {
+                            "available": False,
+                            "threshold": round(threshold, 2),
+                            "message": (
+                                f"[{variant}] Exact audited Kermany benchmarks are recorded at presets "
+                                f"tau=0.50 (Acc {acc50:.2f}%, Sens {sens50:.2f}%, Spec {spec50:.2f}%) and "
+                                f"tau=0.35 (Acc {acc35:.2f}%, Sens {sens35:.2f}%, Spec {spec35:.2f}%)."
+                            ),
+                        }
+
+        # Fallback check for Cycle 1 ablations in ablation_studies.json (no_bn, no_dropout, low_dropout, res_224)
+        abls = self.get_ablation_studies().get("ablations", [])
+        match_abl = next((a for a in abls if a.get("exp_name") == variant), None)
+        if match_abl:
+            m50 = match_abl.get("metrics_at_0_50", {})
+            m35 = match_abl.get("metrics_at_0_35", {})
+            if is_050 or is_035:
+                m = m50 if is_050 else m35
+                tau_lbl = 0.50 if is_050 else 0.35
+                return {
+                    "available": True,
+                    "source": f"Audited Kermany Official Test ({variant}, n=624)",
+                    "threshold": tau_lbl,
+                    "accuracy": m.get("accuracy"),
+                    "sensitivity": m.get("sensitivity"),
+                    "specificity": m.get("specificity"),
+                    "f1_score": m.get("f1_score"),
+                    "roc_auc": m.get("roc_auc"),
+                    "pr_auc": m.get("pr_auc"),
+                    "clinical_interpretation": (
+                        f"[{variant}] Audited Kermany Official Test (n=624) at tau={tau_lbl:.2f}: "
+                        f"Accuracy={m.get('accuracy')}%, Sensitivity={m.get('sensitivity')}%, "
+                        f"Specificity={m.get('specificity')}%. (Research prototype metric; not clinically validated.)"
+                    ),
+                }
+            return {
+                "available": False,
+                "threshold": round(threshold, 2),
+                "message": (
+                    f"[{variant}] Audited Kermany benchmarks are recorded at presets "
+                    f"tau=0.50 (Acc {m50.get('accuracy')}%, Sens {m50.get('sensitivity')}%, Spec {m50.get('specificity')}%) and "
+                    f"tau=0.35 (Acc {m35.get('accuracy')}%, Sens {m35.get('sensitivity')}%, Spec {m35.get('specificity')}%)."
+                ),
+            }
+
+        return {"available": False, "threshold": round(threshold, 2), "message": f"No operating metrics recorded for '{variant}'."}
+
     def get_training_history(self) -> dict:
         path = os.path.join(self.results_dir, "training_history.json")
         if not os.path.exists(path):

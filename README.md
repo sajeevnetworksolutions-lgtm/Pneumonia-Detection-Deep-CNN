@@ -17,7 +17,8 @@ Key implemented capabilities:
 - **Reproducible Patient-Grouped Training (`train.py`):** Exact SHA-256 deduplication of Kermany train (`5,216 -> 5,190` before grouping -> `4,325` train / `865` `StratifiedGroupKFold` val), inverse-frequency class-weighted `BCELoss`, `RMSprop(lr=1e-3, alpha=0.90, eps=1e-7)`, `ReduceLROnPlateau(factor=0.5, patience=2)`, composite training-only affine augmentation (`±20°` rotation, `0.8–1.2` zoom, `±10%` shift, `50%` horizontal flip), checkpoint resumption, and **zero test-set leakage**.
 - **Genuine Multi-Dataset Acquisition & Manifests (`dataset_manager.py`, `download_kaggle_full.py`):** Automated acquisition and integrity auditing across 5 public CXR cohorts (Kermany Pediatric, NIH ChestX-ray14, IEEE8023 COVID-19, RSNA Stage 2 DICOMs, CheXpert Validation) plus acquisition documentation for credential-gated MIMIC-CXR v2.0.
 - **Comprehensive Evaluation & Ablation Suite (`evaluate.py`, `optional_multidataset.py`):** Untouched Kermany test (`n=624`), four zero-retraining external evaluations, five full 12-epoch ablation configurations evaluated apples-to-apples on the untouched Kermany test set, plus a strictly separated multi-dataset training experiment.
-- **Conv Block 4 Grad-CAM & FastAPI Application (`explainability.py`, `app.py`, `report_generator.py`):** Authentic gradient-based localization without fabricated probability overrides or artificial heatmap dampening, side-by-side 3-panel export, adjustable thresholds (`0.50` / `0.35` / continuous), real metric charts, and printable HTML/A4 research triage reports.
+- **Conv Block 4 & ResNet18 Stage 4 Grad-CAM & Light-Mode FastAPI Application (`explainability.py`, `app.py`, `report_generator.py`):** Clinical Light Mode workstation supporting **both** the `150×150` paper baseline (`proposed`), Cycle 1 ablations (`no_bn`, `no_dropout`, `low_dropout`, `res_224`), and the best-performing Cycle 2 model (`resnet18_domgen`, `224×224`, `layer4[-1]` Grad-CAM), with `/api/models` checkpoint verification (no silent model substitution), authentic gradient-based localization, side-by-side 3-panel PNG export, adjustable thresholds (`0.50` / `0.35` / continuous), real metric charts, prominent **Research Prototype Notice** banner, and printable HTML/PDF reports.
+- **Research Publication Manuscript (`research_paper.md`, `research_paper.docx`, `research_paper.pdf`):** Complete 22-section manuscript (`27` PDF pages, `12` verified tables, `12` embedded figures), backed by `REFERENCES.md`, `FIGURE_INDEX.md`, automated audit (`audit_manuscript.py`: `293/293` verified checks), and curated submission folder `FINAL_DELIVERY/`.
 
 ---
 
@@ -108,12 +109,54 @@ python advanced_robustness.py        # Compact stratified robustness suite -> re
 
 ---
 
-## 4. Environment Setup & Commands
+## 4. Prerequisites, Installation & Application Startup
 
+### Prerequisites
+- **Operating System:** Windows 10/11, Linux, or macOS
+- **Python:** Python `3.11+` (`3.11.2` verified)
+- **Hardware:** Multi-core x86_64 CPU (`8` logical cores, ~`8 GB` RAM minimum); optional CUDA GPU for faster training
+- **Storage:** ~`150 MB` for core repository + tracked checkpoints (`proposed` + `resnet18_domgen`); ~`5–10 GB` additional disk space if downloading all raw public datasets locally via `dataset_manager.py`
+
+### Installation
 ```bash
+git clone https://github.com/sajeevnetworksolutions-lgtm/Pneumonia-Detection-Deep-CNN.git
+cd Pneumonia-Detection-Deep-CNN
 pip install -r requirements.txt
 ```
 
+### Model / Checkpoint Availability (`saved_models/`)
+Two flagship checkpoints are **tracked directly in Git** and ready out of the box on fresh clone:
+1. **`saved_models/pneumonia_cnn_best.pth` (`11.63 MB`)** — Cycle 1 paper baseline `proposed` (`3,043,521` params, `150×150`).
+2. **`saved_models/advanced/resnet18_domgen/best_model.pth` (`42.71 MB`)** — Best-performing Cycle 2 model `resnet18_domgen` (`11,177,025` params, `224×224`).
+
+Secondary ablation/transfer checkpoints and optimizer resume states (`saved_models/*/`) are excluded via `.gitignore` to keep the Git repository lightweight. The application enforces **no silent substitution**: selecting an unpresent ablation returns an explicit `HTTP 404` / disabled selector notice instead of falling back to `proposed`. To regenerate secondary checkpoints locally (after running `python dataset_manager.py`):
+```bash
+# Cycle 1 ablations (saved_models/<variant>/best_model.pth)
+python train.py --exp no_bn --epochs 12 --seed 42
+python train.py --exp no_dropout --epochs 12 --seed 42
+python train.py --exp low_dropout --epochs 12 --seed 42
+python train.py --exp res_224 --epochs 12 --seed 42
+
+# Cycle 2 experiments (saved_models/advanced/<exp>/best_model.pth)
+python advanced_experiments.py --exp resnet18_domgen   # or scratch_domgen, densenet121_tl, efficientnet_b0_tl, etc.
+```
+See `FINAL_DELIVERY/MODEL_CHECKPOINT_INVENTORY.md` for full SHA/size inventory and setup instructions.
+
+### Launch FastAPI CAD Workstation (Light Mode UI)
+```bash
+python -u run.py
+```
+Open **http://127.0.0.1:8000** in your browser.
+
+**Application Features Verified:**
+- Permanent **Research Prototype Notice** banner (`templates/index.html`)
+- Radiograph upload (`.png`, `.jpg`, `.jpeg`, `.bmp`, `.webp`) and verified public benchmark sample gallery
+- Model selector switching between `proposed` (`150×150`), `resnet18_domgen` (`224×224`, Cycle 2 Best), and Cycle 1 ablations
+- Interactive probability gauge, preset thresholds (`τ = 0.50` / `0.35`) + continuous slider (`0.10–0.90`)
+- Live Grad-CAM Overlay (`Conv Block 4` for CNN variants, `layer4[-1]` for `resnet18_domgen`), Heatmap Only, and 3-panel Side-by-Side PNG export
+- Evaluation ROC/PR curves, dynamic 2×2 confusion matrix, 12-epoch convergence charts, dataset manifest browser, and printable HTML/PDF prediction reports
+
+### Acquisition, Training, Audit & Automated Tests
 1. **Acquire public datasets & generate manifests:**
    ```bash
    python dataset_manager.py
@@ -121,27 +164,27 @@ pip install -r requirements.txt
 2. **Train primary model or ablation variant:**
    ```bash
    python train.py --exp proposed --epochs 12 --seed 42
-   # Ablations: --exp no_bn | no_dropout | low_dropout | res_224 [--resume]
    ```
 3. **Run full evaluation, external validation, ablations, Grad-CAM & plots:**
    ```bash
    python evaluate.py
    ```
-4. **Launch FastAPI CAD workstation (`http://127.0.0.1:8000`):**
+4. **Run automated test suite (`13` unit, split, API, `resnet18_domgen` regression & artifact checks):**
    ```bash
-   python run.py
+   python -u test_suite.py
    ```
-5. **Run automated test suite (11 tests across unit, manifest, API, & results):**
+5. **Verify research manuscript consistency (`293` automated CSV/JSON/DOCX/PDF checks):**
    ```bash
-   python test_suite.py
+   python audit_manuscript.py
    ```
 
 ---
 
 ## 5. REST API Endpoints (`app.py`)
 
-- `GET /` — Interactive CAD workstation UI (`templates/index.html`)
-- `GET /api/health` — Model load status, parameter count, evaluation readiness
+- `GET /` — Light-Mode interactive CAD workstation UI (`templates/index.html`)
+- `GET /api/health` — Baseline model status, parameter count, evaluation readiness
+- `GET /api/models` — Availability, architecture, resolution, and Grad-CAM target layer for all registered models (`proposed`, `resnet18_domgen`, ablations)
 - `GET /api/architecture` — Exact layer-by-layer shapes and parameter counts
 - `GET /api/datasets` & `GET /api/datasets/{dataset_key}/cases` — Real manifest stats & image browser
 - `GET /api/samples` — Verified untouched public test radiographs
@@ -149,13 +192,20 @@ pip install -r requirements.txt
 - `GET /api/experiments` — Real 5-model ablation table & CPU latency stats
 - `GET /api/cross-dataset-benchmark` — External cohort evaluations (`Experiments B–E`)
 - `GET /api/gradcam-examples` — Generated Conv Block 4 TP/TN/FP/FN Grad-CAM panels
-- `POST /api/diagnose` — Image upload/sample inference + live Conv Block 4 Grad-CAM (`original`, `heatmap`, `blended`, `side_by_side`)
-- `POST /api/report/html` — Printable clinical-style research triage report with disclaimer
+- `POST /api/diagnose` — Image upload/sample inference + live Grad-CAM (`original`, `heatmap`, `blended`, `side_by_side`) for the selected `model_variant`
+- `POST /api/report/html` — Printable clinical-style research triage report with model attribution and disclaimer
 
 ---
 
-## 6. Known Limitations
+## 6. Known Limitations & Troubleshooting
 
-- CPU-only environment (`cuda=False`); `TensorFlow` is not installed, so `model_keras.py` is verified structurally rather than executed end-to-end.
-- CheXpert validation contains only 8 frontal Pneumonia positives; IEEE8023 contains only 18 `No Finding` negatives; NIH small subset has 39 Pneumonia positives.
-- MIMIC-CXR v2.0 requires PhysioNet credentialing + CITI + DUA and is not automatically downloaded.
+### Limitations
+- **Not Clinically Validated:** Research prototype only; never validated in prospective reader studies or regulatory trials.
+- **Hardware & Runtime Scope:** CPU-only environment (`cuda=False`); `TensorFlow` is not installed, so `model_keras.py` is structural/syntax-verified rather than executed end-to-end. Compact stress robustness ran on a stratified `n=100` (`320px`) Kermany subset.
+- **External Sample Sizes & Access:** CheXpert validation contains only `8` frontal Pneumonia positives; IEEE8023 contains only `18` `No Finding` negatives; NIH small subset has `39` Pneumonia positives; MIMIC-CXR v2.0 requires PhysioNet credentialing + CITI + DUA (`0` downloaded).
+
+### Troubleshooting
+- **Missing Optional Ablation Checkpoint (`HTTP 404` / `[Checkpoint Missing Locally]`):** Secondary ablation folders are gitignored by design. Use `proposed` or `resnet18_domgen` (both included in Git), or regenerate optional checkpoints via `python train.py --exp <variant>`.
+- **Browser Still Shows Cached Old Assets:** Static assets include cache-busting versioning (`?v=v31`); perform a hard reload (`Ctrl+F5`) if viewing an older session tab.
+- **Printable Report Export (`PDF`):** Click **Printable Prediction Report (HTML/PDF)** and select **Print / Save as PDF** in the browser dialog (`@page` A4 layout is preconfigured).
+- **Port `8000` Already in Use:** Stop any existing Uvicorn/Python instance before running `python -u run.py`, or run `uvicorn app:app --host 127.0.0.1 --port 8001`.

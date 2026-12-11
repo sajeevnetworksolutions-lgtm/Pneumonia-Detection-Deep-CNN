@@ -260,6 +260,91 @@ class Test03APIIntegration(unittest.TestCase):
         self.assertEqual(r_rep.status_code, 200)
         self.assertIn("RESEARCH PROTOTYPE DISCLAIMER", r_rep.text)
 
+    def test_models_endpoint_and_no_silent_fallback(self):
+        r_m = self.client.get("/api/models")
+        self.assertEqual(r_m.status_code, 200)
+        models = {m["key"]: m for m in r_m.json()["models"]}
+        self.assertIn("proposed", models)
+        self.assertIn("resnet18_domgen", models)
+        self.assertTrue(models["proposed"]["available"])
+        self.assertTrue(models["resnet18_domgen"]["available"])
+
+        img_bytes = _make_dummy_png_bytes(200, 200)
+        r_unknown = self.client.post(
+            "/api/diagnose",
+            files={"file": ("x.png", img_bytes, "image/png")},
+            data={"model_variant": "unknown_arch"},
+        )
+        self.assertEqual(r_unknown.status_code, 400)
+
+        # Missing optional checkpoint must raise 404 instead of silently substituting `proposed`
+        import app as app_mod
+        orig_candidates = list(app_mod.MODEL_SPECS["no_bn"]["candidates"])
+        orig_cache = app_mod.MODEL_CACHE.pop("no_bn", None)
+        app_mod.MODEL_SPECS["no_bn"]["candidates"] = [os.path.join("saved_models", "does_not_exist_123.pth")]
+        try:
+            r_missing = self.client.post(
+                "/api/diagnose",
+                files={"file": ("x.png", img_bytes, "image/png")},
+                data={"model_variant": "no_bn"},
+            )
+            self.assertEqual(r_missing.status_code, 404)
+        finally:
+            app_mod.MODEL_SPECS["no_bn"]["candidates"] = orig_candidates
+            if orig_cache is not None:
+                app_mod.MODEL_CACHE["no_bn"] = orig_cache
+
+    def test_resnet18_domgen_inference_gradcam_and_metrics(self):
+        img_bytes = _make_dummy_png_bytes(256, 256)
+        r50 = self.client.post(
+            "/api/diagnose",
+            files={"file": ("res18_test.png", img_bytes, "image/png")},
+            data={"threshold": "0.50", "colormap": "turbo", "alpha": "0.50", "model_variant": "resnet18_domgen"},
+        )
+        self.assertEqual(r50.status_code, 200)
+        b50 = r50.json()
+        self.assertEqual(b50["model_variant"], "resnet18_domgen")
+        self.assertEqual(b50["input_resolution"], "224x224")
+        self.assertEqual(b50["cam_layer_label"], "ResNet18 Stage 4 (layer4[-1])")
+        self.assertEqual(b50["trainable_parameters"], 11177025)
+        self.assertTrue(b50["images"]["blended"].startswith("data:image/png;base64,"))
+        self.assertTrue(b50["operating_metrics"]["available"])
+        self.assertEqual(b50["operating_metrics"]["accuracy"], 94.23)
+        self.assertEqual(b50["operating_metrics"]["sensitivity"], 98.46)
+        self.assertEqual(b50["operating_metrics"]["specificity"], 87.18)
+
+        # Arbitrary non-preset threshold must not fabricate unmeasured resnet18_domgen metrics
+        r62 = self.client.post(
+            "/api/diagnose",
+            files={"file": ("res18_test.png", img_bytes, "image/png")},
+            data={"threshold": "0.62", "model_variant": "resnet18_domgen"},
+        )
+        self.assertEqual(r62.status_code, 200)
+        self.assertFalse(r62.json()["operating_metrics"]["available"])
+
+        r_rep = self.client.post(
+            "/api/report/html",
+            data={
+                "patient_id": "RES18-INT",
+                "accession_no": "ACC-R18",
+                "prediction_label": b50["prediction"],
+                "probability": str(b50["probability"]),
+                "threshold": "0.50",
+                "triage_tier": b50["triage_tier"],
+                "sensitivity": str(b50["operating_metrics"]["sensitivity"]),
+                "specificity": str(b50["operating_metrics"]["specificity"]),
+                "original_b64": b50["images"]["original"],
+                "gradcam_b64": b50["images"]["blended"],
+                "model_name": b50["model_display_name"],
+                "input_resolution": b50["input_resolution"],
+                "cam_layer_label": b50["cam_layer_label"],
+            },
+        )
+        self.assertEqual(r_rep.status_code, 200)
+        self.assertIn("ResNet18 DomGen", r_rep.text)
+        self.assertIn("ResNet18 Stage 4", r_rep.text)
+        self.assertIn("RESEARCH PROTOTYPE DISCLAIMER", r_rep.text)
+
 
 class Test04ExperimentalOutputsVerification(unittest.TestCase):
     """Verifies real training, evaluation, external validation, and ablation result files exist."""

@@ -22,6 +22,8 @@ def build_clinical_report_html(
     notes: str = "",
     exam_source: str = "Chest Radiograph (Uploaded / Benchmark Case)",
     model_name: str = "4-Tier Regularized CNN (PyTorch 2.x, Trained on Kermany Pediatric CXR)",
+    input_resolution: str = "150x150",
+    cam_layer_label: str = "Conv Block 4 (block4.relu)",
 ) -> str:
     """Renders a printable prediction & explainability report for research evaluation."""
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -31,8 +33,8 @@ def build_clinical_report_html(
     status_bg = "#fef2f2" if is_positive else "#f0fdf4"
     status_border = "#f87171" if is_positive else "#86efac"
 
-    sens_str = f"{sensitivity:.2f}%" if isinstance(sensitivity, (int, float)) else "N/A"
-    spec_str = f"{specificity:.2f}%" if isinstance(specificity, (int, float)) else "N/A"
+    sens_str = f"{sensitivity:.2f}%" if isinstance(sensitivity, (int, float)) and sensitivity > 0 else "See Benchmark Audit (tau=0.35 / 0.50)"
+    spec_str = f"{specificity:.2f}%" if isinstance(specificity, (int, float)) and specificity > 0 else "See Benchmark Audit (tau=0.35 / 0.50)"
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -175,7 +177,7 @@ def build_clinical_report_html(
         </div>
         <div class="img-panel">
             <img src="{gradcam_b64}" alt="Grad-CAM Overlay">
-            <caption>Fig 2: Genuine Conv Block 4 Grad-CAM Activation Overlay</caption>
+            <caption>Fig 2: Genuine {cam_layer_label} Grad-CAM Activation Overlay</caption>
         </div>
     </div>
 
@@ -201,7 +203,7 @@ def build_clinical_report_html(
             <tr>
                 <td>Single-Case Pneumonia Probability</td>
                 <td><strong>{probability * 100:.2f}%</strong></td>
-                <td>Raw sigmoid activation from the trained 4-tier CNN.</td>
+                <td>Raw sigmoid activation from {model_name} ({input_resolution} grayscale).</td>
             </tr>
         </tbody>
     </table>
@@ -211,7 +213,7 @@ def build_clinical_report_html(
     </div>
 
     <div class="disclaimer">
-        IMPORTANT: This document summarizes output from an academic M.Tech research implementation trained on the Kermany pediatric chest X-ray cohort (150x150 grayscale). Performance on external adult or multi-pathogen cohorts differs under domain shift and must not be used for clinical decision-making.
+        IMPORTANT: This document summarizes output from an academic M.Tech research implementation ({model_name}, {input_resolution} input) trained on the Kermany pediatric chest X-ray cohort. Performance on external adult or multi-pathogen cohorts differs under domain shift and must not be used for clinical decision-making.
     </div>
 </body>
 </html>

@@ -7,7 +7,7 @@
     <title>AURA-PNEUMO Research Workstation | Deep CNN Pneumonia Detection</title>
     <link rel="icon" type="image/png" href="/static/img/logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
-    <link rel="stylesheet" href="/static/css/style.css?v=light3">
+    <link rel="stylesheet" href="/static/css/style.css?v=v31">
 </head>
 <body>
 
@@ -42,6 +42,10 @@
     </nav>
 
     <main class="main-wrapper">
+        <div id="researchDisclaimerBanner" role="note" style="background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 9px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <span>RESEARCH PROTOTYPE NOTICE: Academic M.Tech research implementation for chest radiograph analysis — NOT an independently cleared or clinically validated diagnostic device. Predictions must not replace professional clinical assessment.</span>
+            <span style="font-family: var(--font-mono); font-size: 10px; background: rgba(245, 158, 11, 0.16); padding: 2px 8px; border-radius: 999px;">NON-CLINICAL RESEARCH PROTOTYPE</span>
+        </div>
 
         <!-- ====================================================================
              TAB 1: DIAGNOSTIC COCKPIT
@@ -108,11 +112,12 @@
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <select id="modelVariantSelect" title="Select Trained Model Variant" style="background: #ffffff; color: var(--text-main); border: 1px solid var(--border-subtle); padding: 5px 8px; border-radius: 6px; font-size: 11px;">
-                                <option value="proposed" selected>Model: Proposed 4-Tier (150x150)</option>
-                                <option value="no_bn">Ablation: Without BatchNorm</option>
-                                <option value="no_dropout">Ablation: Without Dropout</option>
-                                <option value="low_dropout">Ablation: Reduced Dropout</option>
-                                <option value="res_224">Ablation: 224x224 Input</option>
+                                <option value="proposed" selected>Model: Proposed 4-Tier CNN (150x150)</option>
+                                <option value="resnet18_domgen">Cycle 2 Best: ResNet18 DomGen (224x224)</option>
+                                <option value="res_224">Ablation: 224x224 CNN (Scratch)</option>
+                                <option value="no_bn">Ablation: Without BatchNorm (150x150)</option>
+                                <option value="no_dropout">Ablation: Without Dropout (150x150)</option>
+                                <option value="low_dropout">Ablation: Reduced Dropout (150x150)</option>
                             </select>
                             <input type="file" id="fileInput" accept="image/png,image/jpeg,image/jpg,image/bmp,image/webp" style="display: none;">
                             <button class="tool-btn" id="dropZone" style="border-style: dashed; padding: 5px 12px;">
@@ -468,7 +473,7 @@
         </div>
     </div>
 
-    <script src="/static/js/charts.js?v=light3"></script>
-    <script src="/static/js/app.js?v=light3"></script>
+    <script src="/static/js/charts.js?v=v31"></script>
+    <script src="/static/js/app.js?v=v31"></script>
 </body>
 </html>

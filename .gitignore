@@ -33,8 +33,14 @@ htmlcov/
 data/
 data/_cache/
 
-# Resumable optimizer states & secondary ablation checkpoints (primary best checkpoint kept)
-saved_models/*/
+# Resumable optimizer states & secondary ablation checkpoints (primary baseline + Cycle 2 best kept)
+saved_models/*
+!saved_models/pneumonia_cnn_best.pth
+!saved_models/advanced/
+saved_models/advanced/*
+!saved_models/advanced/resnet18_domgen/
+saved_models/advanced/resnet18_domgen/*
+!saved_models/advanced/resnet18_domgen/best_model.pth
 
 # Credentials & secrets
 .env

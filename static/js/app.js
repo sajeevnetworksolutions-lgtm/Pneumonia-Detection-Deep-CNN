@@ -246,6 +246,9 @@ function updateUIWithResults(data) {
 
     document.getElementById("activeResolutionBadge").innerText = `${data.input_resolution} (${data.model_variant})`;
     document.getElementById("engineStatusText").innerText = data.model_status;
+    if (focalTargetBox && data.cam_layer_label) {
+        focalTargetBox.title = `Peak ${data.cam_layer_label} Grad-CAM Activation`;
+    }
 
     const banner = document.getElementById("triageBanner");
     banner.className = `triage-banner ${data.triage_color === 'red' || data.triage_color === 'orange' ? 'pneumonia' : data.triage_color === 'yellow' ? 'warning' : 'normal'}`;
@@ -353,6 +356,9 @@ if (btnGenerateReport) {
         formData.append("gradcam_b64", inf.images.blended);
         formData.append("notes", inf.recommendation);
         formData.append("exam_source", inf.case_name);
+        formData.append("model_name", inf.model_display_name || inf.model_variant || "Proposed 4-Tier CNN");
+        formData.append("input_resolution", inf.input_resolution || "150x150");
+        formData.append("cam_layer_label", inf.cam_layer_label || "Conv Block 4 (block4.relu)");
 
         const resp = await fetch("/api/report/html", { method: "POST", body: formData });
         const html = await resp.text();
@@ -365,7 +371,30 @@ if (btnCloseModal) {
     btnCloseModal.addEventListener("click", () => reportModal.classList.remove("active"));
 }
 
+async function syncAvailableModels() {
+    if (!modelVariantSelect) return;
+    try {
+        const resp = await fetch("/api/models");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const byKey = {};
+        (data.models || []).forEach(m => { byKey[m.key] = m; });
+        Array.from(modelVariantSelect.options).forEach(opt => {
+            const info = byKey[opt.value];
+            if (info && !info.available) {
+                opt.disabled = true;
+                if (!opt.text.includes("Missing")) {
+                    opt.text = `${opt.text} [Checkpoint Missing Locally]`;
+                }
+            }
+        });
+    } catch (err) {
+        console.warn("Model list sync warning:", err);
+    }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
     applyViewportTransform();
+    syncAvailableModels();
     runInference();
 });
